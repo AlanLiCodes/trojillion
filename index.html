@@ -2593,7 +2593,7 @@ const shareResult = async btn => {
       try { copied = document.execCommand('copy'); } catch (e2) {} ta.remove();
     }
     const box = btn.closest('.reveal');
-    if (blob && !box.querySelector('.dl')) { // also offer the picture
+    if (blob && !window.claude && !box.querySelector('.dl')) { // also offer the picture (not inside Claude, where downloads are blocked)
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `trojillion-${GAMENO}.png`; a.className = 'btn ghost dl'; a.textContent = 'Download picture';
       btn.parentNode.appendChild(a);
     }
