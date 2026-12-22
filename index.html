@@ -327,6 +327,9 @@ html.day .sheet h2{color:var(--ink);border-left-color:var(--card)}
 .pl .ico,.stand .ico,.req .ico{vertical-align:-.2em}
 .stand .rk .ico{color:var(--gold)}
 html.calm *{transition:none!important;animation:none!important}
+input[type=text].bad{border-color:#ff6b6b!important;animation:nshake .35s}
+input[type=text].bad::placeholder{color:#ff8a80}
+@keyframes nshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .sugform{display:grid;gap:12px}
 .sugform .seg{justify-self:start;flex-wrap:wrap}
 .sugform textarea{width:100%;box-sizing:border-box;min-height:130px;resize:vertical;border-radius:6px;border:2px solid var(--line);background:rgba(0,0,0,.35);color:#fff;padding:12px 14px;font:500 16px/1.45 Inter,system-ui,sans-serif}
@@ -471,7 +474,7 @@ window.ICO.P = {"live": "<circle cx=\"12\" cy=\"12\" r=\"2.4\" fill=\"currentCol
     <li><b>7</b>USC prompts a day</li>
     <li><b>25s</b>to name one answer</li>
     <li><b>100</b>yards if nobody else said it</li>
-    <li><b>1</b>game a day</li>
+    <li><b>1</b>game a day, new at midnight Pacific</li>
     <li><b>+</b>Keep playing for bonus prompts</li>
     <li><b><svg class="ico" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.9 3.4 5 5.6 5 10.2a5 5 0 0 1-10 0c0-2.3 1-3.9 2.4-5.1.2 1.9 1 2.9 2.2 3.3-.7-2.6-.4-5.6.4-8.4z"/></svg></b>Daily streaks unlock new footballs</li>
     <li><b>Live</b>Pass the football with friends in a live room</li>
@@ -602,6 +605,20 @@ window.skinById = id => SKINS.find(k => k.id === id) || SKINS[0];
 /* Hosted-site backend. Inside Claude the page uses Claude's shared database instead.
    Fill in the Supabase project URL and its public (anon / publishable) key to turn on
    the shared leaderboard and live answer rarity. Leave empty for a solo game. */
+/* Name filter: keeps slurs, profanity and impostor names off the public leaderboard and live rooms.
+   Undoes common disguises (l33t letters, dots, repeated letters). Words in WORD only match as whole words,
+   so names like Dickinson, Cassidy or Essex still pass. The database runs the same check (supabase-names-and-day.sql). */
+window.nameOK = (() => {
+  const ANY = ['nigg', 'niga', 'fuck', 'fck', 'cunt', 'fagot', 'faggot', 'kike', 'chink', 'wetback', 'beaner', 'tranny', 'retard', 'nazi', 'hitler', 'kkk', 'whore', 'slut', 'bitch', 'pussy', 'penis', 'vagina', 'porn', 'jizz', 'dildo', 'asshole', 'bastard', 'twat', 'wank', 'blowjob', 'handjob', 'motherf', 'raghead', 'towelhead', 'killyourself', 'heilh', 'siegh'];
+  const WORD = ['ass', 'dick', 'cock', 'cum', 'anal', 'sex', 'tit', 'boob', 'hoe', 'fag', 'coon', 'gook', 'dyke', 'paki', 'jap', 'spic', 'negro', 'rape', 'rapist', 'shit', 'shitty', 'fuk', 'kys', 'admin', 'moderator', 'mod', 'official', 'staff'];
+  return n => {
+    const low = String(n || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    const leet = low.replace(/[@4]/g, 'a').replace(/3/g, 'e').replace(/[1!|]/g, 'i').replace(/0/g, 'o').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/8/g, 'b');
+    const flat = leet.replace(/[^a-z]/g, ''), sq = flat.replace(/(.)\1+/g, '$1');
+    const words = leet.split(/[^a-z]+/).filter(Boolean);
+    return !ANY.some(b => flat.includes(b) || sq.includes(b)) && !WORD.some(b => words.includes(b) || words.includes(b + 's'));
+  };
+})();
 window.TROJ_SUPA = { url: 'https://nxtyokvvkckcgwjvmovh.supabase.co', key: 'sb_publishable_QyP20TrsOXyoObiZY5cj3Q_23RPYPrq' };
 // Live rooms use the same project's Realtime channels (no tables). TROJ_LIVE can point elsewhere.
 window.TROJ_LIVE = window.TROJ_LIVE || window.TROJ_SUPA;
@@ -617,13 +634,13 @@ window.supaBackend = async () => {
   let { data: { session } } = await sb.auth.getSession();
   if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
   const uid = session.user.id, names = {};
-  const myName = () => { try { return (localStorage.getItem('trojillion-name') || '').trim().slice(0, 20); } catch (e) { return ''; } };
+  const myName = () => { try { const n = (localStorage.getItem('trojillion-name') || '').trim().slice(0, 20); return nameOK(n) ? n : ''; } catch (e) { return ''; } };
   // Same small surface the game uses with Claude's database.
   const db = {
     collection: () => ({ where: (_f, _op, day) => ({ get: async () => {
       const { data, error } = await sb.from('plays').select('uid,day,cats,answers,yards,name').eq('day', day).limit(5000);
       if (error) throw error;
-      data.forEach(r => { names[r.uid] = r.name || ''; });
+      data.forEach(r => { r.name = nameOK(r.name) ? r.name : ''; names[r.uid] = r.name || ''; });
       return { docs: data.map(r => ({ id: r.uid, data: () => ({ day: r.day, c: r.cats || [], a: r.answers || [], y: r.yards || [], n: r.name || '' }) })) };
     } }) }),
     doc: path => ({
@@ -2037,7 +2054,16 @@ const suggest = (cat, raw) => {
 };
 
 const pad = n => String(n).padStart(2, '0');
-const now = new Date();
+// One game day for everyone: the date in Los Angeles, whatever the device's time zone.
+// A new game starts at midnight Pacific; the leaderboard and live rooms all share that day.
+const laNow = () => {
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' })
+      .formatToParts(new Date()).map(x => [x.type, x.value]));
+    return new Date(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+  } catch (e) { return new Date(); }
+};
+const now = laNow();
 // Days: REAL is today's date; DAY is the game on screen (today, or a past day from the calendar).
 const ymdOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const REAL = ymdOf(now);
@@ -2128,8 +2154,11 @@ const renderLocker = () => {
   $('locker').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { SKIN = b.dataset.k; saveST(); wearSkin(); renderLocker(); });
 };
 
-const myName = () => { try { return (localStorage.getItem('trojillion-name') || '').trim().slice(0, 20); } catch (e) { return ''; } };
-const setMyName = n => { try { localStorage.setItem('trojillion-name', n.trim().slice(0, 20)); } catch (e) {} };
+const myName = () => { try { const n = (localStorage.getItem('trojillion-name') || '').trim().slice(0, 20); return nameOK(n) ? n : ''; } catch (e) { return ''; } };
+// Returns false (and saves nothing) when the name fails the filter.
+const setMyName = n => { n = String(n || '').trim().slice(0, 20); if (n && !nameOK(n)) return false; try { localStorage.setItem('trojillion-name', n); } catch (e) {} return true; };
+// Brief feedback on a name box when the name is refused.
+const refuseName = window.refuseName = inp => { inp.value = ''; inp.placeholder = 'Try another name'; inp.classList.add('bad'); inp.focus(); setTimeout(() => inp.classList.remove('bad'), 1600); };
 let S, others = [], plays = [], db = null, uid = null, usr = null, dbReady = false;
 const fresh = () => ({ day: DAY, phase: 'intro', i: 0, ans: [], yds: [], end: 0 });
 
@@ -2233,7 +2262,7 @@ const render = () => {
       <form id="startf" class="startf" autocomplete="off"><input type="text" id="startname" maxlength="20" placeholder="Your name (optional)" aria-label="Your name for the leaderboard (optional)" value="${esc(myName())}"><button class="btn gold" id="go" type="submit">Play</button></form>
       <div class="why" style="margin:8px 0 0;font-size:14px">Shown on the leaderboard. Leave it blank and press Enter to play without one.</div>
       ${PAST() ? '<button class="btn ghost" data-today style="width:100%;margin-top:8px">Back to today</button>' : ''}`;
-    $('startf').onsubmit = e => { e.preventDefault(); Crowd.init(); setMyName($('startname').value); syncNameBox(); S.phase = 'play'; startClock(); persist(); render(); };
+    $('startf').onsubmit = e => { e.preventDefault(); if (!setMyName($('startname').value)) return refuseName($('startname')); Crowd.init(); syncNameBox(); S.phase = 'play'; startClock(); persist(); render(); };
     // Ready to type: the name box has focus, so Enter starts right away.
     if (!location.hash || location.hash === '#play') $('startname').focus({ preventScroll: true });
     g.querySelectorAll('[data-today]').forEach(b => b.onclick = () => loadDay(REAL));
@@ -2415,7 +2444,7 @@ const renderLeaders = async () => {
   const L = $('lb'), seq = ++lbSeq; if (!L) return;
   // Every score here is rebuilt from the answers against everyone's picks for the day. The yards a browser
   // saved are ignored, so editing them changes nothing; an answer only counts if it is in today's prompt's list.
-  const field = others.filter(p => p.a && p.a.some(Boolean)).map(p => ({ id: p.id, nm: (p.n || '').slice(0, 20), c: p.c || [], a: p.a }));
+  const field = others.filter(p => p.a && p.a.some(Boolean)).map(p => ({ id: p.id, nm: nameOK(p.n) ? (p.n || '').slice(0, 20) : '', c: p.c || [], a: p.a }));
   if (S.yds.length && !PAST()) field.push({ id: uid || 'me', me: true, c: TODAY.map(c => c.id), a: TODAY.map((_, k) => S.ans[k] || '') });
   const ok = (p, k) => { const cat = TODAY[k], a = p.a[k]; return a && p.c[k] === cat.id && cat.items.find(x => x.name === a); };
   const counts = TODAY.map((cat, k) => { const m = {}; let n = 0; field.forEach(p => { if (ok(p, k)) { n++; m[p.a[k]] = (m[p.a[k]] || 0) + 1; } }); return { m, n }; });
@@ -2476,10 +2505,10 @@ window.TJ = {
   POOL, match, suggest, esc, myName,
   rarity: (cat, it) => Math.max(1, Math.round(100 * (1 - it.w / cat.W) ** 4)),
   saveName: async n => {
-    setMyName(n); syncNameBox();
+    if (!setMyName(n)) return false; syncNameBox();
     try { if (window.supaRename && S.ans.length && !PAST()) await window.supaRename(myName(), REAL); else if (!PAST() && S.ans.length) save(); } catch (e) {}
     if (S.phase === 'intro' && $('startname')) $('startname').value = myName();
-    renderLeaders(); fetchOthers();
+    renderLeaders(); fetchOthers(); return true;
   }
 };
 const start = d => {
@@ -2515,7 +2544,7 @@ function setupName(hosted) {
   syncNameBox();
   f.onsubmit = async e => {
     e.preventDefault();
-    setMyName(inp.value);
+    if (!setMyName(inp.value)) return refuseName(inp);
     const b = f.querySelector('button'); b.textContent = 'Saved';
     try { if (window.supaRename && S.ans.length && !PAST()) await window.supaRename(myName(), REAL); else if (!PAST() && S.ans.length) save(); } catch (e) {}
     renderLeaders(); await fetchOthers(); setTimeout(() => { b.textContent = 'Save'; }, 1500);
@@ -2599,7 +2628,8 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
   document.querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { put('trojillion-gfx', b.dataset.gfx); apply(); paint(); });
   $('setnamef').onsubmit = async e => {
     e.preventDefault(); const b = e.target.querySelector('button');
-    await TJ.saveName($('setname').value); b.textContent = 'Saved'; setTimeout(() => { b.textContent = 'Save'; }, 1500);
+    if (!(await TJ.saveName($('setname').value))) return refuseName($('setname'));
+    b.textContent = 'Saved'; setTimeout(() => { b.textContent = 'Save'; }, 1500);
   };
   $('setclear').onclick = () => {
     if (!confirm('Clear everything Trojillion saved in this browser? Your streak, unlocked footballs, past scores and settings will be gone from this device. Scores already on the leaderboard stay there.')) return;
@@ -2851,7 +2881,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
   };
 
   // ---- drawing ----
-  const plain = id => id === me ? 'You' : (st && st.names[id]) || (people[id] && people[id].name) || 'A Trojan';
+  const plain = id => { if (id === me) return 'You'; const n = (st && st.names[id]) || (people[id] && people[id].name) || ''; return n && nameOK(n) ? n : 'A Trojan'; };
   const who = id => E(plain(id));
   // The throw happens in the 3D stadium: every football launched together, each with its player's tag.
   let animKey = '';
