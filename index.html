@@ -7,7 +7,7 @@
 <title>Trojillion</title>
 <meta name="claude:search" content="A daily USC trivia game: seven Trojan-themed prompts, 25 seconds each, and rarer answers score more yards based on what everyone else answered that day. Name a Big Ten school, a campus landmark or a Heisman winner nobody else thought of. Cardinal and gold football-field look, like a daily word or rarity guessing game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--card:#990000;--deep:#5c0000;--gold:#ffcc00;--turf:#1f6b35;--turf2:#24793c;--bg:#16224d;--panel:rgba(28,6,6,.84);--solid:#2a0c0c;--ink:#fff;--mute:#e6c9b8;--line:rgba(255,255,255,.18);--acc:#ffcc00}
 *{box-sizing:border-box;min-width:0}
@@ -30,8 +30,6 @@ a{color:inherit}
 .callout.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 
 .top{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(rgba(10,5,20,.55),transparent)}
-.logo{font-family:"Alfa Slab One",serif;font-size:24px;color:var(--gold);text-shadow:0 2px 0 var(--deep)}
-.scorebug{background:var(--deep);border:2px solid var(--gold);border-radius:8px;padding:3px 12px;font-weight:800;font-size:14px;white-space:nowrap}
 .top nav{margin-inline-start:auto;display:flex;gap:8px}
 .career{background:rgba(0,0,0,.5);border:2px solid var(--gold);border-radius:10px;padding:3px 12px;line-height:1.1;text-align:center;white-space:nowrap}
 .career small{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -131,7 +129,7 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
 .cd:disabled{opacity:.25;cursor:default}.cd.blank{visibility:hidden}
 .cd:hover:not(:disabled){border-color:var(--gold)}
 .lb li.gap{background:none;border:0;padding:0;display:block;text-align:center;color:var(--mute)}
-@media(max-width:480px){form{flex-direction:column}.big{font-size:42px}.logo{font-size:20px}.top .scorebug{display:none}.career b{font-size:14px}.career span{display:none}}
+@media(max-width:480px){form{flex-direction:column}.big{font-size:52px}}
 /* Motion thesis. Focal moment: the yardage result resolves out of blur and counts up like a scoreboard.
    Continuity: panels rise over a backdrop that blurs the stadium, and sink away faster than they arrived.
    Feedback: presses dip with a ripple; a miss shakes the answer box. Easing is expo-out, no bounce. */
@@ -238,12 +236,69 @@ html.day .cd.on{background:var(--card);color:#fff}html.day .cd.on small{color:#f
 html.day .cd.done small{color:#8a5a00}
 html.day .msg,html.day .btn.danger{color:#b00020}html.day .btn.danger{border-color:#d33}
 html.day .lb li:nth-child(2) .rk{color:#8a8a8a}
-html.day .scorebug{color:#fff}html.day .career small,html.day .career span{color:#f0d9c8}
 html.day .tog{background:rgba(80,20,10,.2)}html.day .tog:checked{background:var(--card)}html.day .tog:checked::after{background:#fff}
 html.day .sheet{background:rgba(40,20,10,.35)}
 html.day .dock{box-shadow:0 18px 50px rgba(40,10,0,.3)}
 html.day .timer i{background:var(--card)}html.day .timer i.low{background:#ff4d4d}
 html.day .pb.me .t i{background:#e0a800}
+/* ---- Broadcast package: scorebug + lower-third. One condensed sports face for numbers, labels and buttons;
+   Alfa Slab only for the wordmark and big moments. Two radii: 6px on broadcast pieces, round on pills. ---- */
+:root{--cond:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--bar:#0e0d1c;--bar2:#1a1830}
+.career{display:none}
+.sbug{display:flex;align-items:stretch;height:46px;border-radius:6px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.45);font-family:var(--cond);flex:none;animation:sbin .6s var(--out) both .1s}
+.sb-brand{display:grid;place-items:center;padding:0 14px;background:linear-gradient(180deg,#b00000,#7a0000);font-family:"Alfa Slab One",serif;font-size:20px;color:var(--gold);text-shadow:0 2px 0 #3d0000;letter-spacing:.01em}
+.sb-seg,.sb-clock{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 12px;line-height:1;background:linear-gradient(180deg,var(--bar2),var(--bar));color:#fff;border-left:1px solid rgba(255,255,255,.08);min-width:54px}
+.sbug small{font:700 11px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:#b8b2cc;margin-bottom:3px;white-space:nowrap}
+.sbug b{font:800 24px/1 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sb-yds b{color:var(--gold)}
+.sb-clock{background:linear-gradient(180deg,#ffd633,#e6b400);color:#1c0606;min-width:64px;border-left:0}
+.sb-clock small{color:#5a3a00}
+.sb-clock.low{background:linear-gradient(180deg,#ff4a3d,#c8150b);color:#fff;animation:tick 1s steps(1) infinite}.sb-clock.low small{color:#ffd9d4}
+.bump b{animation:bump .5s var(--out)}
+@keyframes bump{0%{transform:scale(1.35);color:#fff}100%{transform:none}}
+@keyframes tick{50%{filter:brightness(1.25)}}
+@keyframes sbin{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media(max-width:600px){.sbug{height:42px;width:100%}.sb-brand{font-size:16px;padding:0 10px}.sb-seg,.sb-clock{flex:1;min-width:0;padding:0 6px}.sbug b{font-size:21px}.sbug small{font-size:10px;letter-spacing:.1em}.sb-game b{font-size:18px}}
+/* Lower-third: a gold tab with the prompt count, a cardinal banner with the prompt, the play clock as a line, and a dark answer strip. */
+.dock{width:min(660px,calc(100% - 24px));background:linear-gradient(180deg,#a10000 0,#870000 100%);border:0;border-top:3px solid var(--gold);border-radius:0 6px 0 0;padding:16px 20px;box-shadow:0 18px 44px rgba(0,0,0,.5);backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible}
+.dock::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(105deg,rgba(255,255,255,.09) 0 30%,transparent 30.2%),repeating-linear-gradient(135deg,rgba(0,0,0,.05) 0 2px,transparent 2px 9px)}
+.dock>.meta{position:absolute;left:0;bottom:100%;margin-bottom:3px;display:flex;align-items:center;gap:12px;background:var(--gold);color:#2a0606;font:800 14px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;padding:7px 26px 6px 14px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);border-radius:6px 0 0 0}
+.dock>.meta span:empty{display:none}
+.dock>.meta #secs{display:none}
+.dock .dots span{width:9px;height:9px;background:rgba(42,6,6,.25)}.dock .dots span.on{background:#2a0606}.dock .dots span.cur{background:#c8150b}
+.dock .prompt{font:800 clamp(26px,3.9vw,36px)/1.02 var(--cond);text-transform:uppercase;letter-spacing:.005em;color:#fff;margin:0 0 14px;text-shadow:0 2px 0 rgba(60,0,0,.5);position:relative;z-index:1}
+.dock .timer{height:5px;border-radius:0;margin:0 -20px;background:rgba(0,0,0,.35);position:relative;z-index:1}
+.dock .timer i{background:var(--gold);transition:width .1s linear}
+.dock[data-ph=play],.dock[data-ph=intro]{padding-bottom:0}
+.dock form{margin:0 -20px;padding:12px 20px 14px;background:var(--bar);position:relative;z-index:1}
+.dock form~:not(button){background:var(--bar);margin:0 -20px!important;padding:0 20px 14px;position:relative;z-index:1}
+.dock .msg{color:#ffb4a8;min-height:0}
+.dock form .btn{background:var(--gold);color:#2a0606}
+.dock input[type=text]{border-radius:6px;background:rgba(255,255,255,.06);font-size:19px}
+.dock .reveal,.dock>.prompt,.dock>.why,.dock>button,.dock>.startf{position:relative;z-index:1}
+.dock[data-ph=intro] .why{color:#ffd9cf}
+.dock .big{font:800 76px/.95 var(--cond);font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 3px 0 #4a0000}
+.dock .reveal .ans{font:800 26px/1.1 var(--cond);text-transform:uppercase;letter-spacing:.02em}
+.dock .reveal .why{color:#ffd9cf;font:700 14px var(--cond);letter-spacing:.14em;text-transform:uppercase}
+.dock .chip{background:rgba(255,204,0,.12)}
+.btn{border-radius:6px;font:800 18px/1 var(--cond);letter-spacing:.07em;text-transform:uppercase}
+.dock .btn.ghost{border-color:rgba(255,255,255,.35)}
+/* Wipe: a gold bar sweeps across, then the content rises in. */
+#game::before{content:'';position:absolute;inset:-3px 0 0;z-index:3;background:var(--gold);transform:scaleX(0);transform-origin:left;pointer-events:none;border-radius:inherit}
+#game.wipe::before{animation:sweep .62s var(--out)}
+@keyframes sweep{0%{transform:scaleX(0);transform-origin:left}42%{transform:scaleX(1);transform-origin:left}58%{transform:scaleX(1);transform-origin:right}100%{transform:scaleX(0);transform-origin:right}}
+#game.wipe>.meta{animation:tabin .4s var(--out) both .18s}
+@keyframes tabin{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+#game.wipe>*:not(.meta){animation:rise .34s var(--out) both .26s}
+#game.wipe .big{animation:resolve .65s var(--out) both .3s}
+html.day .dock .prompt,html.day .dock .big{color:#fff}html.day .dock .big{color:var(--gold)}
+html.day .dock input[type=text]{background:#fff;color:#2a0a0a}
+html.day .dock .btn.ghost{color:#fff}
+html.day .dock .msg{color:#ffb4a8}
+.tommy{left:max(8px,calc(50% - 330px - 182px))}
+@media(min-width:1021px){.tommy .say{left:0;max-width:160px;transform-origin:20% 100%}.tommy .say::after{left:40px}}
+html.day .dock{box-shadow:0 18px 44px rgba(40,10,0,.35)}
+html.day .dock .timer i{background:var(--gold)}
 html.calm *{transition:none!important;animation:none!important}
 html.calm .sheet:target,html.calm .sheet:target>div,html.calm #game .big{animation:fadein .2s ease-out both!important}
 html.calm .sheet.closing,html.calm .sheet.closing>div{animation:fadeout .12s ease-in both!important}
@@ -261,8 +316,13 @@ html.calm .sheet.closing,html.calm .sheet.closing>div{animation:fadeout .12s eas
 <div class="callout" id="callout" aria-live="polite"></div>
 
 <header class="top">
-  <div class="logo">Trojillion</div>
-  <div class="scorebug" id="bug">0 yards</div>
+  <div class="sbug" id="bug" role="status" aria-label="Score">
+    <span class="sb-brand logo">Trojillion</span>
+    <span class="sb-seg sb-game"><small id="sbgl">Game</small><b id="sbgame">1</b></span>
+    <span class="sb-seg sb-yds"><small id="sbydl">Yds</small><b id="sbyds">0</b></span>
+    <span class="sb-seg sb-td"><small>TD</small><b id="sbtd">0</b></span>
+    <span class="sb-clock" id="sbclk"><small id="sbq">1 of 7</small><b id="sbclock">:00</b></span>
+  </div>
   <div class="career" id="career" title="Every yard you have thrown, daily and bonus"><small>Total thrown</small><b id="careeryds">0</b><span id="careermi">yds</span></div>
   <nav><a class="pill" href="#live" id="livepill" aria-label="Live multiplayer rooms">Live</a><a class="pill" href="#skins" id="streakpill" aria-label="Streak and football skins">🔥 0</a><a class="pill" href="#cal" aria-label="Past games calendar">📅</a><a class="pill" href="#leaders" aria-label="Leaderboard"><span class="wide">Leaders</span><span class="narrow" aria-hidden="true">🏆</span></a><a class="pill" href="#board" aria-label="Today's board"><span class="wide">Board</span><span class="narrow" aria-hidden="true">📋</span></a><a class="pill" href="#how" aria-label="How to play">?</a><a class="pill" href="#settings" aria-label="Settings">⚙</a></nav>
 </header>
@@ -1846,7 +1906,19 @@ const yardsFor = (cat, item) => {
 };
 
 const setBall = (y, thrown) => { if (window.C3) { thrown ? C3.throwTo(y) : C3.reset(); return; } if (thrown) setTimeout(() => Crowd.land(y, y >= 100, y <= 0), 900); $('ball').style.left = (7 + 86 * Math.min(y, 100) / 100) + '%'; };
-const bug = () => { $('bug').textContent = `${PAST() ? niceDay(DAY) + ' · ' : ''}${total()} yards · ${S.yds.filter(y => y >= 100).length} TD`; };
+// Scorebug: game, yards (bonus yards while in Keep playing), touchdowns, and the play clock with the prompt count.
+const bug = () => {
+  const X = inX(), yds = X ? S.x.tot : total(), td = X ? 0 : S.yds.filter(y => y >= 100).length;
+  $('sbgl').textContent = PAST() ? 'Archive' : 'Game'; $('sbgame').textContent = PAST() ? niceDay(DAY) : '#' + GAMENO;
+  $('sbydl').textContent = X ? 'Bonus yds' : 'Yds';
+  const yb = $('sbyds'); if (yb.textContent !== String(yds)) { yb.textContent = yds; const sg = yb.parentNode; sg.classList.remove('bump'); void sg.offsetWidth; sg.classList.add('bump'); }
+  $('sbtd').textContent = td; $('sbtd').parentNode.style.display = X ? 'none' : '';
+  $('sbq').textContent = X ? 'Bonus ' + S.x.n : S.phase === 'done' ? 'Final' : `${Math.min(S.i + 1, 7)} of 7`;
+  const ck = $('sbclock'), P = ph();
+  if (S.phase === 'intro') ck.textContent = ':' + SECS; else if (P === 'done' || (S.phase === 'done' && !X)) ck.textContent = 'FINAL';
+  if (P !== 'play') $('sbclk').classList.remove('low');
+  $('bug').setAttribute('aria-label', `${PAST() ? 'Archive ' + niceDay(DAY) : 'Game ' + GAMENO}: ${yds} ${X ? 'bonus ' : ''}yards${X ? '' : ', ' + td + ' touchdowns'}`);
+};
 
 // Keep playing: unlimited bonus prompts after the daily 7. Not saved to the board and not added to the daily score.
 const inX = () => S.phase === 'done' && S.x && S.x.on;
@@ -1885,6 +1957,10 @@ const startClock = () => { S.end = Date.now() + SECS * 1000; };
 const render = () => {
   clearInterval(timerH);
   const g = $('game'), X = inX(), cat = X ? ALL.find(c => c.id === S.x.cat) : TODAY[S.i], P = ph();
+  // A broadcast wipe whenever the lower-third changes to a new moment (not on plain re-renders).
+  const wk = S.day + S.phase + S.i + (X ? 'x' + S.x.n + S.x.phase : '');
+  if (wk !== render.k) { render.k = wk; g.classList.remove('wipe'); void g.offsetWidth; g.classList.add('wipe'); }
+  g.dataset.ph = S.phase === 'intro' ? 'intro' : P;
   const dots = `<div class="dots" aria-label="Prompt ${Math.min(S.i + 1, 7)} of 7">${TODAY.map((_, k) => `<span class="${k < S.yds.length ? 'on' : k === S.i && S.phase !== 'done' ? 'cur' : ''}"></span>`).join('')}</div>`;
   bug();
   if (S.phase === 'intro') {
@@ -1929,6 +2005,7 @@ const render = () => {
       $('bar').style.width = (left / SECS / 10) + '%';
       $('bar').className = left < 6000 ? 'low' : '';
       $('secs').textContent = Math.ceil(left / 1000) + 's';
+      $('sbclock').textContent = ':' + String(Math.ceil(left / 1000)).padStart(2, '0'); $('sbclk').classList.toggle('low', left < 6000);
       if (!left) lockIn('', 0);
     };
     timerH = setInterval(t, 100); t();
