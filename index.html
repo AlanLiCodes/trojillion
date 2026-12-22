@@ -825,6 +825,8 @@ const render = () => {
       <div class="why" style="margin:8px 0 0;font-size:13px">Shown on the leaderboard. Leave it blank and press Enter to play without one.</div>
       ${PAST() ? '<button class="btn ghost" data-today style="width:100%;margin-top:8px">Back to today</button>' : ''}`;
     $('startf').onsubmit = e => { e.preventDefault(); Crowd.init(); setMyName($('startname').value); syncNameBox(); S.phase = 'play'; startClock(); persist(); render(); };
+    // Ready to type: the name box has focus, so Enter starts right away.
+    if (!location.hash || location.hash === '#play') $('startname').focus({ preventScroll: true });
     g.querySelectorAll('[data-today]').forEach(b => b.onclick = () => loadDay(REAL));
   } else if (P === 'play') {
     setBall(0);
@@ -930,6 +932,14 @@ const loadDay = day => {
   render(); renderLeaders(); fetchOthers();
 };
 
+// Enter starts the game from the start screen wherever focus is (unless a menu is open or another box is being typed in).
+addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.repeat || e.isComposing || S?.phase !== 'intro' || !$('startf')) return;
+  if (location.hash && location.hash !== '#play') return;
+  const t = e.target; if (t && t !== document.body && t.id !== 'startname' && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName)) return;
+  if (t && t.id === 'startname') return; // the form handles its own Enter
+  e.preventDefault(); $('startf').requestSubmit();
+});
 const verdict = () => { const t = total(); return t >= 600 ? 'Heisman-level rarity' : t >= 450 ? 'All-American' : t >= 300 ? 'Starter' : t >= 150 ? 'Walk-on' : 'Redshirt year'; };
 
 const lockIn = (name, y) => {
