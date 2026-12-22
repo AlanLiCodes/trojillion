@@ -866,36 +866,25 @@ const ARM_Y = -0.36; let armX = 0.3;
 const arm = new T.Group(); arm.position.set(0.3, ARM_Y, -0.9); camera.add(arm);
 
 let ballBody, laceMat;
-// A real football shape: a lathe profile with pointed tips (long axis on z), pebbled leather via a bump map,
-// four panel seams, and a center lace with eight stitches that sit on the curve of the ball.
+// A cartoon football to match the low-poly crowd: a faceted lathe with pointed tips (long axis on z),
+// flat colors, and chunky laces sitting on top.
 const BL = .36, BR = .112;
 const ballR = z => { const t = z / BL + .5; return t <= 0 || t >= 1 ? 0 : BR * Math.pow(Math.sin(Math.PI * t), .7); };
-const ballGeo = (() => { const pts = []; for (let i = 0; i <= 48; i++) { const t = i / 48, z = (t - .5) * BL; pts.push(new T.Vector2(Math.max(ballR(z), .0004), z)); } return new T.LatheGeometry(pts, 56).rotateX(Math.PI / 2); })();
+const ballGeo = (() => { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12, z = (t - .5) * BL; pts.push(new T.Vector2(Math.max(ballR(z), .0004), z)); } return new T.LatheGeometry(pts, 10).rotateX(Math.PI / 2); })();
 const SEAMS = [0, .25, .5, .75];
-const pebble = (g, w, h, col, n, r0) => { let sd = 3; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647; g.fillStyle = col; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(R() * w, R() * h, r0 * (.5 + R()), 0, 7); g.fill(); } };
-const bumpTex = cvs(512, 256, (g, w, h) => {
-  g.fillStyle = '#7a7a7a'; g.fillRect(0, 0, w, h); pebble(g, w, h, '#a8a8a8', 9000, 1.3);
-  g.fillStyle = '#1e1e1e'; SEAMS.forEach(f => { g.fillRect(f * w - 2.5, 0, 5, h); }); g.fillRect(w - 2.5, 0, 3, h);
-});
 const texCache = {};
-const ballTex = sk => texCache[sk.id] || (texCache[sk.id] = cvs(512, 256, (g, w, h) => {
-  sk.tex(g, w, h);
-  pebble(g, w, h, 'rgba(0,0,0,.07)', 4000, 1.2);
-  g.fillStyle = 'rgba(0,0,0,.45)'; SEAMS.forEach(f => g.fillRect(f * w - 1.5, 0, 3, h));
-  // A little darker toward the tips, like worn leather.
-  const sh = g.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(0,0,0,.28)'); sh.addColorStop(.12, 'rgba(0,0,0,0)'); sh.addColorStop(.88, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = sh; g.fillRect(0, 0, w, h);
-}));
+// Flat colors only: the skin's own paint, no leather grain (it reads as too real next to the crowd).
+const ballTex = sk => texCache[sk.id] || (texCache[sk.id] = cvs(512, 256, (g, w, h) => sk.tex(g, w, h)));
 const makeFootball = () => {
   const b = new T.Group();
-  const body = new T.Mesh(ballGeo, new T.MeshPhongMaterial({ color: 0xffffff, shininess: 14, specular: 0x2a2018, bumpMap: bumpTex, bumpScale: .0025 }));
+  const body = new T.Mesh(ballGeo, new T.MeshPhongMaterial({ color: 0xffffff, shininess: 6, specular: 0x111111, flatShading: true }));
   b.add(body);
-  const lm = new T.MeshPhongMaterial({ color: 0xffffff, shininess: 30, specular: 0x333333 });
-  // Center lace follows the top of the ball.
-  const pts = []; for (let z = -.07; z <= .0701; z += .01) pts.push(new T.Vector3(0, ballR(z) + .004, z));
-  b.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, .0055, 6, false), lm));
-  // Eight cross stitches, each bent over the curve.
-  const st = new T.CylinderGeometry(.0052, .0052, .048, 6).rotateZ(Math.PI / 2);
-  for (let i = 0; i < 8; i++) { const z = -.0595 + i * .017, l = new T.Mesh(st, lm); l.position.set(0, ballR(z) + .0035, z); b.add(l); }
+  const lm = new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+  // Chunky cartoon laces: one bar along the top and five fat stitches.
+  const top = ballR(0);
+  const bar = new T.Mesh(new T.BoxGeometry(.016, .012, .15), lm); bar.position.set(0, top + .002, 0); b.add(bar);
+  const st = new T.BoxGeometry(.06, .012, .014);
+  for (let i = 0; i < 5; i++) { const z = -.056 + i * .028, l = new T.Mesh(st, lm); l.position.set(0, ballR(z) + .001, z); b.add(l); }
   b.userData = { body, lace: lm };
   return b;
 };
@@ -909,7 +898,7 @@ const applySkin = sk => {
   if (m.emissiveMap) m.emissiveMap.dispose();
   m.map = ballTex(sk); m.color.set(0xffffff);
   m.emissiveMap = skinTex(sk.glow); m.emissive.set(sk.glow ? 0xffffff : 0x000000);
-  m.shininess = sk.shine || 14; m.specular.set(sk.shine ? 0x999999 : 0x2a2018); m.bumpScale = sk.shine ? .001 : .0025; m.needsUpdate = true;
+  m.shininess = sk.shine || 6; m.specular.set(sk.shine ? 0x777777 : 0x111111); m.needsUpdate = true;
   laceMat.color.set(sk.lace);
   trail.material.color.set(sk.trail); halo.material.color.set(sk.halo || sk.trail);
   halo.userData.big = !!sk.big;
@@ -920,37 +909,35 @@ const applySkin = sk => {
 const grip = new T.Group(); grip.rotation.set(0.9, 0.95, -0.35); grip.scale.setScalar(0.8); arm.add(grip);
 const fg = new T.Group(); grip.add(fg);
 {
-  const glove = new T.MeshPhongMaterial({ color: 0x17171c, shininess: 38, specular: 0x3a3a44 });
-  const palmMat = new T.MeshPhongMaterial({ color: 0x24242b, shininess: 20, specular: 0x222228 });
+  const glove = new T.MeshLambertMaterial({ color: 0xffd24a, flatShading: true });
+  const palmMat = new T.MeshLambertMaterial({ color: 0xe8b52e, flatShading: true });
   const on = (th, z, off) => { const r = ballR(z) + off, a = th * Math.PI / 180; return new T.Vector3(Math.sin(a) * r, Math.cos(a) * r, z); };
-  const knuckle = new T.SphereGeometry(1, 10, 8);
-  const finger = (z0, z1, th0, th1, w, joints) => {
-    const pts = []; for (let i = 0; i <= 10; i++) { const u = i / 10; pts.push(on(th0 + (th1 - th0) * u, z0 + (z1 - z0) * u, w * .85)); }
-    fg.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 20, w, 8, false), glove));
-    [1, ...joints].forEach(u => { const k = new T.Mesh(knuckle, glove); k.scale.setScalar(w * (u === 1 ? 1 : 1.12)); k.position.copy(on(th0 + (th1 - th0) * u, z0 + (z1 - z0) * u, w * .85)); fg.add(k); });
+  const knuckle = new T.SphereGeometry(1, 7, 5);
+  const finger = (z0, z1, th0, th1, w) => {
+    const pts = []; for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push(on(th0 + (th1 - th0) * u, z0 + (z1 - z0) * u, w * .7)); }
+    fg.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 6, w, 6, false), glove));
+    const tip = new T.Mesh(knuckle, glove); tip.scale.setScalar(w * 1.05); tip.position.copy(pts[6]); fg.add(tip);
   };
-  // Index near the back tip, the rest across the laces; pinky shortest.
-  finger(.078, .074, 100, -38, .0118, [.42, .72]);
-  finger(.045, .042, 100, -52, .0124, [.40, .70]);
-  finger(.013, .012, 100, -44, .0118, [.40, .70]);
-  finger(-.017, -.014, 98, -22, .0100, [.42, .74]);
-  // Thumb wraps under the ball from the heel of the palm.
-  finger(.060, .020, 150, 222, .0135, [.5]);
-  // Palm: a flattened pad against the ball's right side.
-  const palm = new T.Mesh(new T.SphereGeometry(1, 16, 12), palmMat);
-  const pa = 118 * Math.PI / 180, pr = ballR(.03) + .022;
-  palm.position.set(Math.sin(pa) * pr, Math.cos(pa) * pr, .032); palm.rotation.z = Math.atan2(Math.cos(pa), Math.sin(pa));
-  palm.scale.set(.026, .055, .068); grip.add(palm);
+  // Three fat fingers over the laces, cartoon style, and a thumb underneath.
+  finger(.062, .058, 104, -40, .021);
+  finger(.018, .016, 104, -52, .022);
+  finger(-.026, -.022, 102, -36, .020);
+  finger(.058, .020, 150, 218, .021);
+  // Palm: a rounded block on the ball's right side.
+  const palm = new T.Mesh(new T.SphereGeometry(1, 8, 6), palmMat);
+  const pa = 118 * Math.PI / 180, pr = ballR(.02) + .03;
+  palm.position.set(Math.sin(pa) * pr, Math.cos(pa) * pr, .022); palm.rotation.z = Math.atan2(Math.cos(pa), Math.sin(pa));
+  palm.scale.set(.036, .066, .086); grip.add(palm);
   // Wrist and forearm run back toward you, down and to the right.
   // Aimed in screen terms (toward the lower-right corner and you), then turned into the ball's frame.
   const dir = new T.Vector3(.5, -.72, .62).normalize().applyQuaternion(grip.quaternion.clone().invert());
-  const wrist = palm.position.clone().addScaledVector(dir, .035), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
-  const seg = (r0, r1, len, from, mat) => { const m = new T.Mesh(new T.CylinderGeometry(r1, r0, len, 18), mat); m.quaternion.copy(q); m.position.copy(wrist).addScaledVector(dir, from + len / 2); grip.add(m); };
-  seg(.040, .043, .07, -.01, glove);                                                   // glove cuff
-  seg(.047, .049, .06, .055, new T.MeshLambertMaterial({ color: 0xf2f2f2 }));          // wristband
-  const jersey = new T.MeshLambertMaterial({ color: 0x990000 }), gold = new T.MeshLambertMaterial({ color: 0xffcc00 });
-  seg(.064, .105, .80, .11, jersey);                                                    // sleeve
-  seg(.0755, .0775, .03, .30, gold); seg(.0785, .0805, .03, .35, gold);              // sleeve stripes
+  const wrist = palm.position.clone().addScaledVector(dir, .04), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
+  const seg = (r0, r1, len, from, mat) => { const m = new T.Mesh(new T.CylinderGeometry(r1, r0, len, 8), mat); m.quaternion.copy(q); m.position.copy(wrist).addScaledVector(dir, from + len / 2); grip.add(m); };
+  const flat = c => new T.MeshLambertMaterial({ color: c, flatShading: true });
+  seg(.055, .062, .08, -.01, glove);                                                   // big cartoon cuff
+  const jersey = flat(0x990000), gold = flat(0xffcc00);
+  seg(.068, .11, .80, .07, jersey);                                                     // sleeve
+  seg(.080, .084, .04, .26, gold); seg(.085, .089, .04, .32, gold);                    // sleeve stripes
 }
 // The hand is never still: it breathes, bounces to the crowd's beat, and between plays it
 // spins the ball, flips it, taps it and pump-fakes. Typing pats the ball; a low clock makes it antsy.
@@ -1021,7 +1008,7 @@ const tagTex = (txt, gold) => cvs(512, 128, g => {
 });
 const mkLiveBall = sk => {
   const b = makeFootball(), m = b.userData.body.material, k = sk.id && window.skinById ? skinById(sk.id) : null;
-  if (k && k.id === sk.id) { m.map = ballTex(k); m.shininess = k.shine || 14; } else m.color.set(sk.b);
+  if (k && k.id === sk.id) { m.map = ballTex(k); m.shininess = k.shine || 6; } else m.color.set(sk.b);
   b.userData.lace.color.set(sk.l); m.needsUpdate = true;
   return b;
 };
