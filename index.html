@@ -327,6 +327,19 @@ html.day .sheet h2{color:var(--ink);border-left-color:var(--card)}
 .pl .ico,.stand .ico,.req .ico{vertical-align:-.2em}
 .stand .rk .ico{color:var(--gold)}
 html.calm *{transition:none!important;animation:none!important}
+.sugform{display:grid;gap:12px}
+.sugform .seg{justify-self:start;flex-wrap:wrap}
+.sugform textarea{width:100%;box-sizing:border-box;min-height:130px;resize:vertical;border-radius:6px;border:2px solid var(--line);background:rgba(0,0,0,.35);color:#fff;padding:12px 14px;font:500 16px/1.45 Inter,system-ui,sans-serif}
+.sugform textarea:focus{border-color:var(--gold);outline:none}
+html.day .sugform textarea{background:#fff;color:#2a0a0a;border-color:rgba(80,20,10,.25)}
+.sugrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sugcount{font:700 14px/1 var(--cond);letter-spacing:.06em;color:var(--mute);font-variant-numeric:tabular-nums}
+.sugrow .btn{min-height:44px;min-width:120px}
+.sugmsg{margin:0;min-height:1.4em;font-weight:700}
+.sugmsg.ok{color:#7be08a}
+.sugmsg.bad{color:#ff8a80}
+html.day .sugmsg.ok{color:#1d7a32}
+html.day .sugmsg.bad{color:#b3261e}
 #loader{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#4a0c0c 0,#170507 72%);transition:opacity .55s ease,visibility .55s}
 #loader.done{opacity:0;visibility:hidden}
 .ld{text-align:center}
@@ -390,7 +403,7 @@ window.ICO.P = {"live": "<circle cx=\"12\" cy=\"12\" r=\"2.4\" fill=\"currentCol
     <span class="sb-clock" id="sbclk"><small id="sbq">1 of 7</small><b id="sbclock">:00</b></span>
   </div>
   <div class="career" id="career" title="Every yard you have thrown, daily and bonus"><small>Total thrown</small><b id="careeryds">0</b><span id="careermi">yds</span></div>
-  <nav><a class="pill" href="#live" id="livepill" aria-label="Live multiplayer rooms"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5.1 5.1a9.8 9.8 0 0 0 0 13.8M18.9 5.1a9.8 9.8 0 0 1 0 13.8"/></svg><span class="wide">Live</span></a><a class="pill" href="#skins" id="streakpill" aria-label="Streak and football skins"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.9 3.4 5 5.6 5 10.2a5 5 0 0 1-10 0c0-2.3 1-3.9 2.4-5.1.2 1.9 1 2.9 2.2 3.3-.7-2.6-.4-5.6.4-8.4z"/></svg><span id="streakn">0</span></a><a class="pill" href="#leaders" aria-label="Leaderboard"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.2A3.8 3.8 0 0 0 8 11M16 6h3.5v1.2A3.8 3.8 0 0 1 16 11M12 13v3.5M8.5 20.5h7M9.8 16.5h4.4v4H9.8z"/></svg><span class="wide">Leaders</span></a><a class="pill" href="#board" aria-label="Today's board"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 9.5h7M8.5 13h7M8.5 16.5h4.5"/></svg><span class="wide">Board</span></a><span class="menuwrap"><button type="button" class="pill" id="menubtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu" aria-label="More"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="menu" id="menu" hidden><a href="#cal"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Past games</a><a href="#how"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".9" fill="currentColor" stroke="none"/></svg>How to play</a><a href="#settings"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</a></span></span></nav>
+  <nav><a class="pill" href="#live" id="livepill" aria-label="Live multiplayer rooms"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5.1 5.1a9.8 9.8 0 0 0 0 13.8M18.9 5.1a9.8 9.8 0 0 1 0 13.8"/></svg><span class="wide">Live</span></a><a class="pill" href="#skins" id="streakpill" aria-label="Streak and football skins"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.9 3.4 5 5.6 5 10.2a5 5 0 0 1-10 0c0-2.3 1-3.9 2.4-5.1.2 1.9 1 2.9 2.2 3.3-.7-2.6-.4-5.6.4-8.4z"/></svg><span id="streakn">0</span></a><a class="pill" href="#leaders" aria-label="Leaderboard"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.2A3.8 3.8 0 0 0 8 11M16 6h3.5v1.2A3.8 3.8 0 0 1 16 11M12 13v3.5M8.5 20.5h7M9.8 16.5h4.4v4H9.8z"/></svg><span class="wide">Leaders</span></a><a class="pill" href="#board" aria-label="Today's board"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 9.5h7M8.5 13h7M8.5 16.5h4.5"/></svg><span class="wide">Board</span></a><span class="menuwrap"><button type="button" class="pill" id="menubtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu" aria-label="More"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="menu" id="menu" hidden><a href="#cal"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Past games</a><a href="#how"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".9" fill="currentColor" stroke="none"/></svg>How to play</a><a href="#settings"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</a><a href="#suggest"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Suggest an idea</a></span></span></nav>
 </header>
 <script>{ // The More menu: opens under its button; closes on a pick, an outside click or Escape.
   const mb = document.getElementById('menubtn'), mn = document.getElementById('menu');
@@ -464,6 +477,17 @@ window.ICO.P = {"live": "<circle cx=\"12\" cy=\"12\" r=\"2.4\" fill=\"currentCol
     <li><b>Live</b>Pass the football with friends in a live room</li>
   </ul>
   <p class="note">Unofficial fan game. Not affiliated with the University of Southern California.</p>
+</div></section>
+<section class="sheet" id="suggest"><div>
+  <h2>Suggestions <a class="pill" href="#play">Close</a></h2>
+  <p class="lede">Got an idea, a prompt we should add, or something that broke? Tell us.</p>
+  <form id="sugform" class="sugform" autocomplete="off">
+    <div class="seg" role="group" aria-label="Kind of suggestion"><button type="button" data-kind="idea" aria-pressed="true">Idea</button><button type="button" data-kind="prompt" aria-pressed="false">New prompt</button><button type="button" data-kind="bug" aria-pressed="false">Bug</button><button type="button" data-kind="other" aria-pressed="false">Other</button></div>
+    <textarea id="sugtext" maxlength="1000" rows="5" aria-label="Your suggestion" placeholder="What would make Trojillion better?"></textarea>
+    <div class="sugrow"><span id="sugcount" class="sugcount">0 / 1000</span><button class="btn gold" type="submit" id="sugsend">Send</button></div>
+    <p class="sugmsg" id="sugmsg" role="status" aria-live="polite"></p>
+  </form>
+  <p class="note">Sent with your leaderboard name if you've set one. Only the game's maker can read suggestions.</p>
 </div></section>
 
 <script>
@@ -612,6 +636,7 @@ window.supaBackend = async () => {
     })
   };
   const user = { id: async () => uid, profiles: async ids => Object.fromEntries(ids.map(i => [i, { name: names[i] || '' }])) };
+  window.supaSuggest = async (kind, body) => { const { error } = await sb.from('suggestions').insert({ kind, body, name: myName() || null }); if (error) throw error; };
   window.supaRename = async (name, day) => { const { error } = await sb.from('plays').update({ name: name || null }).eq('uid', uid).eq('day', day); if (error) throw error; };
   return [db, user];
 };
@@ -2415,6 +2440,38 @@ const renderLeaders = async () => {
 addEventListener('hashchange', () => { if (location.hash === '#leaders') { renderLeaders(); fetchOthers(); } });
 
 // Shared with the settings panel and live rooms (scripts further down).
+// ---- Suggestions box ----
+{
+  const f = $('sugform'), ta = $('sugtext'), msg = $('sugmsg'), send = $('sugsend'), cnt = $('sugcount');
+  const HINT = { idea: 'What would make Trojillion better?', prompt: 'A prompt to add, e.g. "Name a dining hall on campus"', bug: 'What went wrong, and what were you doing?', other: 'Anything else on your mind?' };
+  let kind = 'idea';
+  try { ta.value = localStorage.getItem('trojillion-sugdraft') || ''; } catch (e) {}
+  const count = () => { cnt.textContent = `${ta.value.length} / 1000`; };
+  count();
+  ta.oninput = () => { count(); msg.textContent = ''; msg.className = 'sugmsg'; try { localStorage.setItem('trojillion-sugdraft', ta.value); } catch (e) {} };
+  f.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
+    kind = b.dataset.kind; ta.placeholder = HINT[kind];
+    f.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  });
+  const say = (t, ok) => { msg.textContent = t; msg.className = 'sugmsg ' + (ok ? 'ok' : 'bad'); };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const body = ta.value.trim();
+    if (body.length < 3) { say('Write a little more first.'); ta.focus(); return; }
+    if (!window.supaSuggest) { say("Suggestions can't be sent from this copy of the game. Try the live site."); return; }
+    send.disabled = true; send.textContent = 'Sending';
+    try {
+      await window.supaSuggest(kind, body);
+      ta.value = ''; count(); try { localStorage.removeItem('trojillion-sugdraft'); } catch (e) {}
+      say('Thanks! Your suggestion is in. Fight On!', true);
+      window.Tommy?.react?.('reveal', 100, 'sug' + Date.now());
+    } catch (err) {
+      say(/daily limit/.test(err && err.message) ? "That's 5 suggestions today. Thanks! Send more tomorrow." : "Couldn't send right now. Your text is saved; try again in a minute.");
+    }
+    send.disabled = false; send.textContent = 'Send';
+  };
+}
+
 window.TJ = {
   POOL, match, suggest, esc, myName,
   rarity: (cat, it) => Math.max(1, Math.round(100 * (1 - it.w / cat.W) ** 4)),
