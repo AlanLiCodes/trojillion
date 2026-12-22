@@ -212,6 +212,16 @@ html.notommy .tommy{display:none}
 .stand li:first-child{border-color:var(--gold);background:rgba(255,204,0,.14)}
 .stand .rk{font-family:"Alfa Slab One",serif;color:var(--gold);text-align:center}
 .stand .y{color:var(--mute);font-weight:700;font-size:14px}
+.stand li.win{border-color:var(--gold);background:rgba(255,204,0,.16)}
+.late{animation:growin .5s ease-out 3s both;overflow:hidden}
+@keyframes growin{from{max-height:0;opacity:0;margin-top:0;margin-bottom:0}to{max-height:420px;opacity:1}}
+.stand i{font-style:normal;color:var(--mute);font-weight:700;font-size:13px}
+body.livethrow #live{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;pointer-events:none;padding:0;overflow:visible}
+body.livethrow #live>div{position:fixed;left:0;right:0;bottom:12px;margin:0 auto;width:min(560px,calc(100% - 24px));max-height:44vh;overflow:auto;pointer-events:auto;padding:12px 16px;animation:rise .3s var(--out) both}
+body.livethrow #live h2{display:none}
+body.livethrow #game,body.livethrow #tommy{visibility:hidden}
+body.livethrow #live .stand li{padding:6px 12px}
+.modebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px}
 /* Day theme: cream panels with dark ink. Night (the default look) keeps the dark panels. */
 html.day{color-scheme:light;--panel:rgba(255,250,240,.92);--solid:#fffaf0;--ink:#2a0a0a;--mute:#6b4a3a;--line:rgba(80,20,10,.2)}
 html.day .pill{background:rgba(255,250,240,.88);color:#2a0a0a;border-color:rgba(80,20,10,.25)}
@@ -745,6 +755,27 @@ const shadow = flat(new T.Mesh(new T.CircleGeometry(0.5, 20), new T.MeshBasicMat
 const marks = [landLine, landNum, path, shadow];
 const hideMarks = () => marks.forEach(m => m.visible = false); hideMarks();
 
+// Head-to-head throw (live rooms): one football per player, launched together from the line, each
+// with a name tag that floats above it and shows the yards when it lands. The winner's ball glows gold.
+const multi = { balls: [], t0: 0, done: false };
+const tagTex = (txt, gold) => cvs(512, 128, g => {
+  g.font = '800 52px Inter, system-ui, sans-serif'; const w = Math.min(500, g.measureText(txt).width + 56), x = 256 - w / 2;
+  g.fillStyle = gold ? '#ffcc00' : 'rgba(22,6,6,.85)'; g.beginPath(); g.moveTo(x + 40, 20); g.arcTo(x + w, 20, x + w, 108, 40); g.arcTo(x + w, 108, x, 108, 40); g.arcTo(x, 108, x, 20, 40); g.arcTo(x, 20, x + w, 20, 40); g.fill();
+  if (!gold) { g.strokeStyle = 'rgba(255,204,0,.8)'; g.lineWidth = 5; g.stroke(); }
+  g.fillStyle = gold ? '#2a0a0a' : '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 256, 66, 470);
+});
+const mkLiveBall = sk => {
+  const b = new T.Group();
+  const body = new T.Mesh(new T.SphereGeometry(0.11, 24, 16).rotateX(Math.PI / 2), new T.MeshPhongMaterial({ color: new T.Color(sk.b), shininess: 10, specular: 0x333333 }));
+  body.scale.set(1, 1, 1.65); b.add(body);
+  const lm = new T.MeshBasicMaterial({ color: new T.Color(sk.l) }), lace = new T.Mesh(new T.BoxGeometry(0.012, 0.012, 0.11), lm); lace.position.y = 0.108; b.add(lace);
+  for (let i = -2; i <= 2; i++) { const l = new T.Mesh(new T.BoxGeometry(0.04, 0.01, 0.008), lm); l.position.set(0, 0.11, i * 0.02); b.add(l); }
+  return b;
+};
+const clearMulti = () => {
+  multi.balls.forEach(m => { scene.remove(m.b); scene.remove(m.tag); scene.remove(m.sh); if (m.tag.material.map) m.tag.material.map.dispose(); });
+  multi.balls = []; multi.done = false;
+};
 const camHome = new T.Vector3(1.5, 1.8, -1), camGoal = camHome.clone();
 let fl = null, look = new T.Vector3(0, 3, 45), lookGoal = look.clone(), cTime = 0;
 const show = (txt, ms) => { callout.textContent = txt; callout.classList.add('show'); clearTimeout(show.h); show.h = setTimeout(() => callout.classList.remove('show'), ms); };
@@ -754,7 +785,23 @@ window.C3 = {
   setQuality(low) { if (low === lowGfx) return; lowGfx = low; renderer.setPixelRatio(ratio()); resize(); },
   setCalm(v) { reduce = v; },
   setNight(v) { night = !!v; applyTime(); },
-  reset() { fl = null; trail.visible = false; confetti.visible = false; hideMarks(); holdBall(); arm.visible = true; arm.rotation.set(0, 0, 0); arm.position.y = -0.42; camGoal.copy(camHome); lookGoal.set(0, 3, 45); callout.classList.remove('show'); if (reduce) { camera.position.copy(camHome); look.copy(lookGoal); } },
+  reset() { clearMulti(); fl = null; trail.visible = false; confetti.visible = false; hideMarks(); holdBall(); arm.visible = true; arm.rotation.set(0, 0, 0); arm.position.y = -0.42; camGoal.copy(camHome); lookGoal.set(0, 3, 45); callout.classList.remove('show'); if (reduce) { camera.position.copy(camHome); look.copy(lookGoal); } },
+  // list: [{ name, a (answer or ''), y (yards), win, skin: { b, l } }]
+  throwAll(list) {
+    this.reset(); arm.visible = false;
+    const n = list.length, sp = n > 1 ? Math.min(7, 38 / (n - 1)) : 0;
+    list.forEach((p, i) => {
+      const x = (i - (n - 1) / 2) * sp, inc = !p.a, dist = inc ? 4 : p.y >= 100 ? 105 : Math.max(3, p.y);
+      const b = mkLiveBall(p.skin || { b: '#7a3b12', l: '#ffffff' }); b.position.set(x, 1.6, 0); scene.add(b);
+      const glow = new T.Sprite(new T.SpriteMaterial({ map: halo.material.map, color: 0xffcc00, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); glow.scale.setScalar(1.1); glow.material.color.set(0xffffff); glow.material.opacity = .55; b.add(glow);
+      const tag = new T.Sprite(new T.SpriteMaterial({ map: tagTex(p.name, false), transparent: true, depthTest: false, depthWrite: false })); tag.renderOrder = 10; scene.add(tag);
+      const sh = new T.Mesh(new T.CircleGeometry(0.5, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .35, depthWrite: false })); sh.rotation.x = -Math.PI / 2; scene.add(sh);
+      multi.balls.push({ p, b, glow, tag, sh, start: new T.Vector3(x, 1.6, 0), end: new T.Vector3(x + (Math.random() - .5) * 3, 0.18, dist), h: inc ? 2 : 4 + dist * .33, dur: reduce ? 1 : 1100 + dist * 20, landed: false });
+    });
+    multi.t0 = performance.now() + (reduce ? 0 : 600);
+    camGoal.set(0, 5, -10); lookGoal.set(0, 2, 30);
+    if (reduce) { camera.position.copy(camGoal); look.copy(lookGoal); }
+  },
   throwTo(y) {
     this.reset();
     const td = y >= 100, inc = y <= 0;
@@ -812,6 +859,33 @@ const step = now => {
         lookGoal.set(fl.end.x * .5, 0, z + 2);
         if (fl.td) { burst(fl.end); show('TOUCHDOWN!', 2600); } else if (fl.inc) show('Incomplete', 1600); else show(`+${fl.y} yards`, 1800);
       }
+    }
+  }
+  if (multi.balls.length) {
+    let top = 0, minZ = 1e9, maxZ = -1e9, flying = false, sy = 0;
+    multi.balls.forEach(m => {
+      const u = Math.min(1, Math.max(0, (now - multi.t0) / m.dur));
+      at(m, u, tmp); m.b.position.copy(tmp);
+      if (u < 1) { at(m, Math.min(1, u + .01), prev); if (u > 0) { m.b.lookAt(prev); m.b.rotateZ(now / 40); } flying = true; }
+      else if (!m.landed) {
+        m.landed = true; m.b.rotation.set(0, .3, Math.PI / 2); m.b.position.y = .18;
+        m.tag.material.map.dispose(); m.tag.material.map = tagTex((m.p.win ? '🏆 ' : '') + m.p.name + (m.p.a ? ` · +${m.p.y}` : ' · no throw'), m.p.win); m.tag.material.needsUpdate = true;
+        if (m.p.win) { m.glow.material.color.set(0xffcc00); m.glow.material.opacity = 1; m.glow.scale.setScalar(1.6); } else m.glow.visible = false;
+      }
+      const d = m.b.position.distanceTo(camera.position);
+      m.b.scale.setScalar(1 + Math.min(d, 40) / 8);
+      m.tag.position.set(m.b.position.x, m.b.position.y + 0.8 + d * .07, m.b.position.z); m.tag.scale.set(d * .17, d * .0425, 1);
+      m.sh.position.set(m.b.position.x, .06, m.b.position.z); m.sh.scale.setScalar(1 + m.b.position.y * .05 + d * .015);
+      sy += m.b.position.y; top = Math.max(top, m.b.position.y); minZ = Math.min(minZ, m.b.position.z); maxZ = Math.max(maxZ, m.b.position.z);
+    });
+    if (flying) { const cy = sy / multi.balls.length, cz = (minZ + maxZ) / 2; camGoal.set(0, 2.5 + cy * .7, Math.max(-12, minZ - 16)); lookGoal.set(0, cy * .9, cz + 6); }
+    else if (!multi.done) {
+      multi.done = true;
+      const wins = multi.balls.filter(m => m.p.win), best = wins.length ? wins[0].p.y : 0;
+      if (wins.length) { const w = wins[0]; landLine.position.z = w.end.z; landLine.visible = true; burst(w.end); }
+      crowdLevel(best >= 100 ? 1 : best / 100, 3);
+      show(!wins.length ? 'No winner' : wins.length > 1 ? 'Tie!' : wins[0].p.name === 'You' ? 'You win!' : wins[0].p.name + ' wins!', 1800);
+      camGoal.set(0, 10 + (maxZ - minZ) * .26, minZ - 9); lookGoal.set(0, 0, (minZ + maxZ) / 2 + 4);
     }
   }
   if (confetti.visible) { for (let i = 0; i < CN; i++) { cVel[i].y -= 22 * dt; cPos[i * 3] += cVel[i].x * dt; cPos[i * 3 + 1] = Math.max(0.05, cPos[i * 3 + 1] + cVel[i].y * dt); cPos[i * 3 + 2] += cVel[i].z * dt; } confetti.geometry.attributes.position.needsUpdate = true; }
@@ -2080,9 +2154,13 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 })();
 </script>
 <script>
-/* Live rooms ("Hot Route"): pass the football around a room in real time. Whoever has it names an answer
-   nobody in the room has used for this prompt before their clock runs out, or they're sacked and out.
-   Every sack starts a new prompt. Last Trojan standing wins. Runs on Supabase Realtime (broadcast and
+/* Live rooms, two modes.
+   Head-to-head: everyone answers the same prompt at once; when the clock ends every football is thrown
+   together, tagged with its player, and the rarest answer flies farthest and wins the round. Players who
+   give the same answer split its yards. Most round wins after 5 rounds takes the game (yards break ties).
+   Pass the football ("Hot Route"): whoever has the ball names an answer nobody in the room has used for
+   this prompt before their clock runs out, or they're sacked and out. Every sack starts a new prompt.
+   Last Trojan standing wins. Runs on Supabase Realtime (broadcast and
    presence, no tables): the host's browser runs the game and sends its state to everyone; if the host
    leaves, the player who has been in the room longest takes over. */
 (() => {
@@ -2093,6 +2171,12 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
   const catOf = id => TJ.POOL.find(c => c.id === id);
   let sb = null, lobby = null, ch = null, code = '', pub = true, hosting = false, st = null, people = {}, deadline = 0;
   let view = 'home', err = '', msg = '', busy = false, beat = 0, lastShown = '';
+  let hidden = {}, mine = {}; // host: this round's head-to-head answers until the throw; me: what I locked in
+  const ROUNDS = 5, H2H_SECS = 20, H = () => !!st && st.mode === 'h2h';
+  const modeName = m => m === 'route' ? 'Pass the football' : 'Head-to-head';
+  const modeInfo = m => m === 'route' ? "Whoever has the ball names an answer nobody has used yet before the clock runs out, or they're sacked. Last one standing wins."
+    : 'Everyone answers the same prompt at once. All the footballs are thrown together and the rarest answer flies farthest. Most round wins after 5 rounds takes it.';
+  const mySkin = () => { try { const k = window.skinById(localStorage.getItem('deepball-skin') || 'classic'); return { b: k.base, l: k.lace }; } catch (e) { return null; } };
 
   const subscribe = c => new Promise((ok, no) => {
     const t = setTimeout(() => no(new Error('timeout')), 9000);
@@ -2121,7 +2205,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
   // Public rooms waiting for players are listed in the lobby channel by their host.
   const advertise = async () => {
     if (!hosting || !lobby) return;
-    try { await lobby.track(pub && st && st.phase === 'lobby' ? { room: code, host: nick(), n: st.order.length, t: Date.now() } : { t: Date.now() }); } catch (e) {}
+    try { await lobby.track(pub && st && st.phase === 'lobby' ? { room: code, host: nick(), n: st.order.length, mode: st.mode || 'route', t: Date.now() } : { t: Date.now() }); } catch (e) {}
   };
   const newCode = () => Array.from({ length: 4 }, () => LETTERS[(Math.random() * LETTERS.length) | 0]).join('');
 
@@ -2135,7 +2219,8 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
   };
   const seat = () => {
     const ids = Object.entries(people).sort((a, b) => a[1].t - b[1].t || (a[0] < b[0] ? -1 : 1)).map(x => x[0]).slice(0, MAX);
-    st.order = ids; ids.forEach(id => { st.names[id] = people[id].name; });
+    st.order = ids; st.skins = st.skins || {};
+    ids.forEach(id => { st.names[id] = people[id].name; if (people[id].skin) st.skins[id] = people[id].skin; });
   };
   const nextAfter = id => { const o = st.order, i = o.indexOf(id); for (let k = 1; k <= o.length; k++) { const x = o[(i + k) % o.length]; if (x !== id && st.alive.includes(x)) return x; } return null; };
   const newRound = first => {
@@ -2143,8 +2228,40 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
     st.cats.push(cat.id); st.cat = cat.id; st.used = []; st.round++; st.secs = 15; st.turn = first;
     deadline = Date.now() + (st.secs + 3) * 1000; // a few extra seconds to read a new prompt
   };
+  // ---- head-to-head (host) ----
+  const h2hRound = () => {
+    const left = TJ.POOL.filter(c => !st.cats.includes(c.id)), cat = left[(Math.random() * left.length) | 0] || TJ.POOL[0];
+    st.cats.push(cat.id); st.cat = cat.id; st.round++; st.step = 'answer'; st.locked = {}; st.res = null; st.secs = H2H_SECS; hidden = {};
+    deadline = Date.now() + (H2H_SECS + 2) * 1000;
+  };
+  // Time's up (or everyone locked in): every answer becomes a throw at once.
+  const resolve = () => {
+    const cat = catOf(st.cat), n = {};
+    st.alive.forEach(id => { if (hidden[id]) n[hidden[id]] = (n[hidden[id]] || 0) + 1; });
+    st.res = st.alive.map(id => {
+      const a = hidden[id] || '', it = a && cat.items.find(x => x.name === a);
+      return { id, a, y: it ? Math.max(1, Math.round(TJ.rarity(cat, it) / n[a])) : 0, dup: !!a && n[a] > 1 };
+    });
+    const best = Math.max(0, ...st.res.map(r => r.y));
+    st.res.forEach(r => { r.win = best > 0 && r.y === best; st.yds[r.id] = (st.yds[r.id] || 0) + r.y; if (r.win) st.wins[r.id] = (st.wins[r.id] || 0) + 1; });
+    st.step = 'throw'; st.k = Date.now(); deadline = Date.now() + 7500;
+    send();
+  };
+  const h2hNext = () => {
+    if (st.round >= ROUNDS || st.alive.length < 2) {
+      st.phase = 'over';
+      st.rank = Object.keys(st.yds).sort((a, b) => (st.wins[b] || 0) - (st.wins[a] || 0) || st.yds[b] - st.yds[a] || (st.alive.includes(b) ? 1 : 0) - (st.alive.includes(a) ? 1 : 0));
+      st.winner = st.rank[0]; send(); advertise(); return;
+    }
+    h2hRound(); send();
+  };
   const start = () => {
     seat(); if (st.order.length < 2) return;
+    if (H()) {
+      Object.assign(st, { phase: 'play', alive: st.order.slice(), out: [], yds: {}, wins: {}, cats: [], round: 0, res: null, winner: null, rank: null, last: null });
+      st.alive.forEach(id => { st.yds[id] = 0; st.wins[id] = 0; });
+      h2hRound(); send(); advertise(); return;
+    }
     Object.assign(st, { phase: 'play', alive: st.order.slice(), out: [], yds: {}, cats: [], round: 0, last: null, note: '', winner: null });
     st.alive.forEach(id => { st.yds[id] = 0; });
     newRound(st.alive[(Math.random() * st.alive.length) | 0]);
@@ -2159,6 +2276,13 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
     send();
   };
   const onAnswer = p => {
+    if (H()) {
+      if (st.phase !== 'play' || st.step !== 'answer' || !st.alive.includes(p.id) || st.locked[p.id]) return;
+      const hit = TJ.match(catOf(st.cat), p.text || ''); if (!hit) return;
+      hidden[p.id] = hit.name; st.locked[p.id] = true;
+      if (st.alive.every(id => st.locked[id])) resolve(); else send();
+      return;
+    }
     if (!st || st.phase !== 'play' || p.id !== st.turn) return;
     const cat = catOf(st.cat), hit = TJ.match(cat, p.text || '');
     if (!hit || st.used.includes(hit.name)) return;
@@ -2171,6 +2295,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
   };
   setInterval(() => {
     if (!hosting || !st || st.phase !== 'play') return;
+    if (H()) { if (Date.now() >= deadline) st.step === 'answer' ? resolve() : h2hNext(); else if (++beat % 25 === 0) send(); return; }
     if (Date.now() >= deadline) sack(st.turn);
     else if (++beat % 25 === 0) send(); // keep late joiners and clocks in step
   }, 100);
@@ -2181,12 +2306,21 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
     if (st && !hosting && !people[st.host]) {
       // The host left: whoever has been here longest takes over from the last state.
       const next = Object.entries(people).sort((a, b) => a[1].t - b[1].t || (a[0] < b[0] ? -1 : 1))[0];
-      if (next && next[0] === me) { hosting = true; st.host = me; if (st.phase === 'play') deadline = Math.max(deadline, Date.now() + 3000); }
+      if (next && next[0] === me) {
+        hosting = true; st.host = me; if (st.phase === 'play') deadline = Math.max(deadline, Date.now() + 3000);
+        if (H() && st.step === 'answer') { st.locked = {}; hidden = {}; mine = {}; } // the old host had the answers: everyone locks in again
+      }
     }
     if (hosting && st) {
       if (st.phase === 'lobby') { seat(); send(); advertise(); }
       else {
-        if (st.phase === 'play') st.alive.filter(id => !people[id]).forEach(id => sack(id, 'left'));
+        if (st.phase === 'play' && H()) {
+          if (st.alive.some(id => !people[id])) {
+            st.alive = st.alive.filter(id => people[id]);
+            if (st.alive.length < 2) { h2hNext(); return paint(); }
+            if (st.step === 'answer' && st.alive.every(id => st.locked[id])) { resolve(); return paint(); }
+          }
+        } else if (st.phase === 'play') st.alive.filter(id => !people[id]).forEach(id => sack(id, 'left'));
         Object.keys(people).forEach(id => { if (!st.names[id]) st.names[id] = people[id].name; });
         send();
       }
@@ -2207,12 +2341,13 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
     if (st && st.host === p.host && p.v <= st.v) return;
     const before = st;
     st = p; deadline = Date.now() + (p.left || 0);
-    if (!before || before.turn !== p.turn || before.round !== p.round) msg = '';
+    if (p.phase !== 'play') mine = {};
+    if (!before || before.turn !== p.turn || before.round !== p.round || before.step !== p.step) msg = '';
     shown(); paint();
   };
   const enter = async (c, create) => {
     if (busy) return; busy = true;
-    err = ''; msg = ''; code = c; st = null; people = {}; hosting = false; lastShown = ''; view = 'room'; paint();
+    err = ''; msg = ''; code = c; st = null; people = {}; hosting = false; lastShown = ''; mine = {}; view = 'room'; paint();
     try {
       const s = await client();
       try { await openLobby(); } catch (e) {}
@@ -2222,8 +2357,8 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
         .on('broadcast', { event: 'hi' }, () => { if (hosting) send(); })
         .on('presence', { event: 'sync' }, onPresence);
       await subscribe(ch);
-      await ch.track({ name: nick(), t: Date.now() });
-      if (create) { hosting = true; st = { v: 0, phase: 'lobby', host: me, order: [me], names: { [me]: nick() }, alive: [], out: [], used: [], yds: {}, cats: [], round: 0 }; send(); advertise(); }
+      await ch.track({ name: nick(), t: Date.now(), skin: mySkin() });
+      if (create) { hosting = true; mine = {}; st = { v: 0, phase: 'lobby', mode: 'h2h', host: me, order: [me], names: { [me]: nick() }, skins: { [me]: mySkin() }, alive: [], out: [], used: [], yds: {}, wins: {}, cats: [], round: 0 }; send(); advertise(); }
       else {
         ch.send({ type: 'broadcast', event: 'hi', payload: {} });
         setTimeout(() => { if (ch && !st && code === c) { leave(); err = `No room is open with code ${c}. Check the code, or host your own.`; paint(); } }, 4500);
@@ -2237,6 +2372,16 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
     ch = null; hosting = false; st = null; people = {}; code = ''; view = 'home'; msg = '';
   };
   const submit = text => {
+    if (H()) {
+      if (st.phase !== 'play' || st.step !== 'answer' || !st.alive.includes(me) || st.locked[me] || mine[st.round]) return;
+      const cat = catOf(st.cat), hit = TJ.match(cat, text);
+      if (!text.trim()) msg = 'Type an answer first.';
+      else if (!hit) { const s = TJ.suggest(cat, text); msg = `"${E(text.trim())}" isn't on our list.` + (s.length ? ' Did you mean ' + s.map(o => `<button type="button" class="chip" data-say="${E(o.name)}">${E(o.name)}</button>`).join(' ') : ' Try another.'); }
+      else { msg = ''; mine[st.round] = hit.name; hosting ? onAnswer({ id: me, text: hit.name }) : ch.send({ type: 'broadcast', event: 'ans', payload: { id: me, text: hit.name } }); paint(); return; }
+      paint();
+      const f = $('lf'); if (f) { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+      return;
+    }
     if (!st || st.turn !== me) return;
     const cat = catOf(st.cat), hit = TJ.match(cat, text);
     if (!text.trim()) { msg = 'Type an answer first.'; }
@@ -2248,7 +2393,18 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
   };
 
   // ---- drawing ----
-  const who = id => id === me ? 'You' : E((st && st.names[id]) || (people[id] && people[id].name) || 'A Trojan');
+  const plain = id => id === me ? 'You' : (st && st.names[id]) || (people[id] && people[id].name) || 'A Trojan';
+  const who = id => E(plain(id));
+  // The throw happens in the 3D stadium: every football launched together, each with its player's tag.
+  let animKey = '';
+  const startThrow = () => {
+    document.body.classList.add('livethrow');
+    const k = code + ':' + st.round + ':' + st.k; if (k === animKey) return; animKey = k;
+    const best = Math.max(0, ...st.res.map(r => r.y));
+    window.C3?.throwAll?.(st.res.map(r => ({ name: plain(r.id), a: r.a, y: r.y, win: r.win, skin: st.skins && st.skins[r.id] })));
+    try { Crowd.init(); Crowd.flight(2.4, best); setTimeout(() => Crowd.land(best, best >= 100, best === 0), 3000); } catch (e) {}
+  };
+  const endThrow = () => { if (!document.body.classList.contains('livethrow')) return; document.body.classList.remove('livethrow'); animKey = ''; window.C3?.reset?.(); };
   const pill = (id, extra = '') => `<span class="pl ${id === me ? 'me' : ''} ${extra}">${extra.includes('turn') ? '🏈 ' : ''}${st && st.host === id ? '👑 ' : ''}${who(id)}${st && st.phase !== 'lobby' && st.yds && st.yds[id] != null ? ` <i>${st.yds[id]} yds</i>` : ''}</span>`;
   let drawn = '';
   const paint = () => {
@@ -2256,22 +2412,46 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
     let h = '';
     if (view === 'home') {
       const list = rooms();
-      h = `<p class="lede">Pass the football around a room. Whoever has it names an answer nobody in the room has used yet, before the clock runs out, or they're sacked. The clock gets shorter every pass. Last Trojan standing wins.</p>
+      h = `<p class="lede">Play against friends live. <b>Head-to-head:</b> everyone answers the same prompt, then all the footballs are thrown at once and the rarest answer flies farthest. <b>Pass the football:</b> name an unused answer before the clock runs out or get sacked. The host picks the mode.</p>
         <div class="livebar"><button class="btn gold" id="lquick">Quick play</button><button class="btn" id="lhost">Host a room</button></div>
         <label class="why" style="display:flex;gap:8px;align-items:center;margin:0 0 12px;font-size:14px;color:var(--mute)"><input type="checkbox" id="lpub" ${pub ? 'checked' : ''}> List my room so anyone can join</label>
         <form class="joinf" id="ljoin" autocomplete="off"><input type="text" id="lcode" maxlength="4" placeholder="CODE" aria-label="Room code" autocapitalize="characters"><button class="btn" type="submit">Join</button></form>
         ${err ? `<p class="msg" style="display:block">${err}</p>` : ''}
         <h3 style="font-size:18px;color:var(--gold);margin:14px 0 0">Open rooms</h3>
-        <div class="rooms">${list.length ? list.map(r => `<div class="room"><div><b>${E(r.host)}'s room</b><div class="why" style="margin:0;font-size:13px">${r.n}/${MAX} players · ${E(r.room)}</div></div><button class="btn gold" data-room="${E(r.room)}">Join</button></div>`).join('') : `<p class="note" style="margin:4px 0 0">${lobby ? 'No open rooms right now. Host one and share the code.' : 'Connecting...'}</p>`}</div>
+        <div class="rooms">${list.length ? list.map(r => `<div class="room"><div><b>${E(r.host)}'s room</b><div class="why" style="margin:0;font-size:13px">${modeName(r.mode)} · ${r.n}/${MAX} players · ${E(r.room)}</div></div><button class="btn gold" data-room="${E(r.room)}">Join</button></div>`).join('') : `<p class="note" style="margin:4px 0 0">${lobby ? 'No open rooms right now. Host one and share the code.' : 'Connecting...'}</p>`}</div>
         <p class="note">Playing as <b>${E(nick())}</b>. Change your name in <a href="#settings">Settings</a>. Closing this panel leaves your room.</p>`;
     } else if (!st) {
       h = `<p class="lede">${busy ? 'Connecting...' : 'Looking for the room...'}</p><button class="btn ghost" id="lleave">Cancel</button>`;
     } else if (st.phase === 'lobby') {
-      const n = st.order.length, watching = !st.order.includes(me);
+      const n = st.order.length, watching = !st.order.includes(me), md = st.mode || 'route';
       h = `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><div class="why" style="margin:0;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)">Room code</div><div class="code">${E(code)}</div></div><button class="btn ghost" id="lcopy">Copy invite link</button></div>
+        <div class="modebar">${hosting ? `<div class="seg" role="group" aria-label="Game mode">${['h2h', 'route'].map(m => `<button type="button" data-mode="${m}" aria-pressed="${md === m}">${modeName(m)}</button>`).join('')}</div>` : `<b>${modeName(md)}</b>`}</div>
+        <p class="why" style="margin:0 0 4px;font-size:14px">${modeInfo(md)}</p>
         <div class="players">${st.order.map(id => pill(id)).join('')}</div>
         <p class="lede">${n < 2 ? 'Waiting for at least one more player. Share the code.' : `${n} players ready.`}${watching ? ' The room is full: you can watch this game.' : ''}</p>
         <div class="livebar">${hosting ? `<button class="btn gold" id="lstart" ${n < 2 ? 'disabled' : ''}>Start game</button>` : `<p class="why" style="margin:0">Waiting for ${who(st.host)} to start.</p>`}<button class="btn ghost" id="lleave">Leave</button></div>`;
+    } else if (st.phase === 'play' && H()) {
+      const cat = catOf(st.cat), playing = st.alive.includes(me), lockedIn = (st.locked && st.locked[me]) || mine[st.round];
+      const chip = id => `<span class="pl ${id === me ? 'me' : ''} ${st.step === 'answer' && st.locked[id] ? 'turn' : ''} ${st.alive.includes(id) ? '' : 'out'}">${st.host === id ? '👑 ' : ''}${who(id)} <i>🏆 ${st.wins[id] || 0}</i>${st.step === 'answer' && st.alive.includes(id) ? (st.locked[id] ? ' ✓' : ' …') : ''}</span>`;
+      const chips = `<div class="players">${Object.keys(st.yds).map(chip).join('')}</div>`;
+      if (st.step === 'answer') {
+        h = `<div class="meta"><span>Round ${st.round}/${ROUNDS} · head-to-head</span><span id="lsecs"></span></div>
+          <div class="prompt">${E(cat.q)}</div>
+          <div class="timer"><i id="lbar"></i></div>
+          ${chips}
+          ${!playing ? `<p class="why" style="margin:4px 0 0">You're watching. You'll play next game.</p>`
+            : lockedIn ? `<div class="livelog">Locked in: <b>${E(mine[st.round] || 'your answer')}</b>. Waiting for the others...</div>`
+            : `<form id="lf" autocomplete="off"><input type="text" id="lans" aria-label="Your answer" placeholder="Everyone answers at once. Go rare!" maxlength="60"><button class="btn gold" type="submit">Lock it in</button></form><div class="msg" id="lmsg">${msg}</div>`}
+          <div class="livebar" style="margin-top:14px"><button class="btn ghost" id="lleave">Leave room</button></div>`;
+      } else {
+        const sorted = st.res.slice().sort((a, b) => b.y - a.y), wins = st.res.filter(r => r.win);
+        h = `<div class="meta"><span>Round ${st.round}/${ROUNDS} · the throw</span><span id="lsecs"></span></div>
+          <div class="prompt" style="font-size:clamp(18px,3vw,22px)">${E(cat.q)}</div>
+          <ol class="stand late">${sorted.map((r, i) => `<li class="${r.win ? 'win' : ''}"><span class="rk">${r.win ? '🏆' : i + 1}</span><span>${who(r.id)}: ${r.a ? E(r.a) : 'No answer'}${r.dup ? ' <i>(said by more than one, yards split)</i>' : ''}</span><span class="y">+${r.y} yds</span></li>`).join('')}</ol>
+          <div class="livelog late" style="margin:4px 0">${!wins.length ? 'Nobody threw. No winner this round.' : wins.length > 1 ? `Tie! ${wins.map(r => `<b>${who(r.id)}</b>`).join(' and ')} each take the round.` : `<b>${who(wins[0].id)}</b> ${wins[0].id === me ? 'win' : 'wins'} the round.`}</div>
+          ${chips}
+          <div class="livebar" style="margin-top:10px"><button class="btn ghost" id="lleave">Leave room</button></div>`;
+      }
     } else if (st.phase === 'play') {
       const cat = catOf(st.cat), mine = st.turn === me, l = st.last;
       const log = !l ? `${who(st.turn)} ${st.turn === me ? 'have' : 'has'} the ball first.` : l.sacked ? `<b>${who(l.id)}</b> ${l.why === 'left' ? 'left the room' : 'got sacked'}. New prompt!` : `<b>${who(l.id)}</b>: ${E(l.a)} <b>+${l.y}</b>`;
@@ -2284,6 +2464,12 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
                : `<p class="why" style="margin:4px 0 0">${st.alive.includes(me) ? `${who(st.turn)} has the ball. Be ready.` : st.order.includes(me) ? "You're out. Watch who survives." : "You're watching. You'll play next game."}</p>`}
         ${st.used.length ? `<div class="used">${st.used.map(a => `<span>${E(a)}</span>`).join('')}</div>` : ''}
         <div class="livebar" style="margin-top:14px"><button class="btn ghost" id="lleave">Leave room</button></div>`;
+    } else if (H()) {
+      const ranks = st.rank || Object.keys(st.yds);
+      h = `<div class="prompt" style="text-align:center">🏆 ${st.winner === me ? 'You win!' : who(st.winner) + ' wins!'}</div>
+        <ol class="stand">${ranks.map((id, i) => `<li><span class="rk">${i + 1}</span><span>${who(id)}${st.alive.includes(id) ? '' : ' <i>(left)</i>'}</span><span class="y">🏆 ${st.wins[id] || 0} · ${st.yds[id] || 0} yds</span></li>`).join('')}</ol>
+        <p class="note" style="margin:0 0 10px">Most round wins takes the game. Total yards break ties.</p>
+        <div class="livebar">${hosting ? '<button class="btn gold" id="lagain">Play again</button>' : `<p class="why" style="margin:0">Waiting for ${who(st.host)} to start another.</p>`}<button class="btn ghost" id="lleave">Leave</button></div>`;
     } else {
       const ranks = [st.winner].concat(st.out.slice().reverse().filter(id => id !== st.winner));
       h = `<div class="prompt" style="text-align:center">🏆 ${st.winner === me ? 'You win!' : who(st.winner) + ' wins!'}</div>
@@ -2296,11 +2482,14 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
       if (inp) { inp.value = typed; if (focused || location.hash === '#live') inp.focus({ preventScroll: true }); }
       wire();
     }
+    if (st && st.phase === 'play' && H() && st.step === 'throw' && view === 'room') startThrow(); else endThrow();
     clock();
   };
   const clock = () => {
-    if (!st || st.phase !== 'play' || !$('lbar')) return;
+    if (!st || st.phase !== 'play') return;
     const left = Math.max(0, deadline - Date.now());
+    if (H() && st.step === 'throw') { if ($('lsecs')) $('lsecs').textContent = (st.round >= ROUNDS ? 'Final score in ' : 'Next round in ') + Math.ceil(left / 1000) + 's'; return; }
+    if (!$('lbar')) return;
     $('lbar').style.width = Math.min(100, left / st.secs / 10) + '%';
     $('lbar').className = left < 4000 ? 'low' : '';
     $('lsecs').textContent = Math.ceil(left / 1000) + 's';
@@ -2316,7 +2505,8 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
     on('lhost', () => { pub = $('lpub').checked; enter(newCode(), true); });
     on('lleave', () => { leave(); paint(); });
     on('lstart', start);
-    on('lagain', () => { st.phase = 'lobby'; st.out = []; st.alive = []; st.turn = null; st.last = null; seat(); send(); advertise(); });
+    on('lagain', () => { Object.assign(st, { phase: 'lobby', out: [], alive: [], turn: null, last: null, res: null, rank: null, step: null }); mine = {}; seat(); send(); advertise(); });
+    box.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { if (!hosting || st.phase !== 'lobby') return; st.mode = b.dataset.mode; send(); advertise(); });
     on('lcopy', async () => { try { await navigator.clipboard.writeText(`${SITE}#join-${code}`); $('lcopy').textContent = 'Copied'; } catch (e) { $('lcopy').textContent = 'Code: ' + code; } });
     const pb = $('lpub'); if (pb) pb.onchange = () => { pub = pb.checked; };
     const j = $('ljoin'); if (j) j.onsubmit = e => { e.preventDefault(); const c = $('lcode').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) { err = 'Room codes are 4 letters.'; return paint(); } enter(c, false); };
