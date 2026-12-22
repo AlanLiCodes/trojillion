@@ -36,8 +36,10 @@ a{color:inherit}
 .career small{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .career b{font-family:"Alfa Slab One",serif;font-size:17px;color:var(--gold);font-weight:400}
 .career span{font-size:11px;color:var(--mute);font-weight:700;margin-inline-start:4px}
-.pill{display:grid;place-items:center;min-width:44px;height:44px;padding:0 14px;border-radius:22px;background:rgba(0,0,0,.45);border:2px solid var(--line);color:#fff;text-decoration:none;font-weight:800}
+.pill{display:grid;place-items:center;min-width:44px;height:44px;padding:0 14px;border-radius:22px;background:rgba(0,0,0,.45);border:2px solid var(--line);color:#fff;text-decoration:none;font-weight:800;white-space:nowrap}
 .pill:hover{border-color:var(--gold)}
+.narrow{display:none}
+@media(max-width:600px){.top{flex-wrap:wrap;row-gap:8px;padding:10px 12px}.top nav{margin-inline-start:0;width:100%;justify-content:space-between;gap:4px}.top .pill{min-width:40px;height:40px;padding:0 10px}.wide{display:none}.narrow{display:inline}.sheet{padding-top:116px}}
 
 .dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:3;background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--mute);font-weight:600}
@@ -159,6 +161,59 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
 .btn.ghost:hover,.pill:hover{border-color:var(--gold)}
 .btn:active,.pill:active,.chip:active,.cd:active:not(:disabled),.sk button:active{transform:scale(.94);filter:brightness(.92);box-shadow:none;transition-duration:.05s}
 .ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;animation:ripple .5s var(--out) forwards}
+/* Tommy, the companion: a bronze statue mascot beside the game panel who reacts to each throw. */
+.tommy{position:fixed;z-index:4;left:max(8px,calc(50% - 280px - 182px));bottom:8px;width:172px;pointer-events:none}
+.tommy img{display:block;width:100%;height:auto;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));transform-origin:50% 92%;animation:bob 3.2s ease-in-out infinite}
+.tommy.cheer img{animation:hop .62s var(--out) both}
+.tommy.sad img{animation:slump .5s var(--out) both}
+.tommy .say{position:absolute;left:60%;bottom:88%;width:max-content;max-width:210px;background:#fff8e1;color:#3a0b0b;border-radius:14px;padding:8px 12px;font:700 14px/1.3 Inter,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transform:translateY(6px) scale(.96);transform-origin:0 100%;transition:opacity .2s,transform .3s var(--out)}
+.tommy .say::after{content:'';position:absolute;left:18px;bottom:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff8e1}
+.tommy .say.on{opacity:1;transform:none}
+html.notommy .tommy{display:none}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes hop{30%{transform:translateY(-20px) rotate(-3deg)}62%{transform:none}78%{transform:translateY(-5px)}}
+@keyframes slump{45%{transform:translateY(4px) scaleY(.95)}}
+@media(max-width:1020px){.tommy{left:4px;width:92px;bottom:calc(var(--dockh,220px) + 20px)}.tommy .say{left:82%;bottom:58%;max-width:180px;font-size:13px}}
+/* Settings */
+.set .opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);margin:0}
+.set .opt:last-child{border-bottom:0}
+.set .opt>span:first-child{flex:1}
+.set .opt b{display:block;font-weight:800}.set .opt small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.tog{appearance:none;-webkit-appearance:none;width:52px;height:30px;margin:0;border-radius:15px;background:rgba(255,255,255,.2);position:relative;flex:none;cursor:pointer;transition:background-color .2s}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .25s var(--out),background-color .2s}
+.tog:checked{background:var(--gold)}.tog:checked::after{transform:translateX(22px);background:#2a0a0a}
+.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
+.seg button{background:none;border:0;color:#fff;font-weight:800;padding:0 14px;min-height:40px;transition:background-color .15s}
+.seg button[aria-pressed=true]{background:var(--gold);color:#2a0a0a}
+.set input[type=range]{accent-color:var(--gold);width:150px;flex:none}
+.btn.danger{background:transparent;border:2px solid #ff6b6b;color:#ffb3b3}
+@media(max-width:480px){.set .opt{flex-wrap:wrap}.set form.opt{flex-direction:row}}
+/* Live rooms */
+.livebar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.livebar .btn{flex:1}
+.joinf{display:flex;gap:8px;margin:0 0 6px}.joinf input{text-transform:uppercase;letter-spacing:.2em;font-weight:800;min-height:50px}
+.rooms{display:grid;gap:8px;margin:8px 0 0}
+.room{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.room .btn{min-height:40px}
+.code{font-family:"Alfa Slab One",serif;font-size:40px;letter-spacing:.14em;color:var(--gold);line-height:1}
+.players{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pl{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:rgba(255,255,255,.05);font-weight:800;font-size:14px;transition:border-color .2s,background-color .2s,opacity .3s}
+.pl.turn{border-color:var(--gold);background:rgba(255,204,0,.2)}
+.pl.out{opacity:.4;text-decoration:line-through}
+.pl.me{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.pl i{font-style:normal;color:var(--mute);font-weight:700}
+.used{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.used span{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08)}
+.livelog{font-weight:700;min-height:24px;margin:8px 0}
+.livelog b{color:var(--gold)}
+.stand{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}
+.stand li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-weight:800}
+.stand li:first-child{border-color:var(--gold);background:rgba(255,204,0,.14)}
+.stand .rk{font-family:"Alfa Slab One",serif;color:var(--gold);text-align:center}
+.stand .y{color:var(--mute);font-weight:700;font-size:14px}
+html.calm *{transition:none!important;animation:none!important}
+html.calm .sheet:target,html.calm .sheet:target>div,html.calm #game .big{animation:fadein .2s ease-out both!important}
+html.calm .sheet.closing,html.calm .sheet.closing>div{animation:fadeout .12s ease-in both!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}
   /* Reduced motion keeps meaning, drops movement: panels and results fade, nothing slides or scales. */
   .sheet:target,.sheet:target>div,#game .big{animation:fadein .2s ease-out both!important}
@@ -176,10 +231,30 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
   <div class="logo">Trojillion</div>
   <div class="scorebug" id="bug">0 yards</div>
   <div class="career" id="career" title="Every yard you have thrown, daily and bonus"><small>Total thrown</small><b id="careeryds">0</b><span id="careermi">yds</span></div>
-  <nav><button class="pill" id="sound" type="button" aria-pressed="true">Sound on</button><a class="pill" href="#skins" id="streakpill" aria-label="Streak and football skins">🔥 0</a><a class="pill" href="#cal" aria-label="Past games calendar">📅</a><a class="pill" href="#leaders" aria-label="Leaderboard">Leaders</a><a class="pill" href="#board" aria-label="Today's board">Board</a><a class="pill" href="#how" aria-label="How to play">?</a></nav>
+  <nav><a class="pill" href="#live" id="livepill" aria-label="Live multiplayer rooms">Live</a><a class="pill" href="#skins" id="streakpill" aria-label="Streak and football skins">🔥 0</a><a class="pill" href="#cal" aria-label="Past games calendar">📅</a><a class="pill" href="#leaders" aria-label="Leaderboard"><span class="wide">Leaders</span><span class="narrow" aria-hidden="true">🏆</span></a><a class="pill" href="#board" aria-label="Today's board"><span class="wide">Board</span><span class="narrow" aria-hidden="true">📋</span></a><a class="pill" href="#how" aria-label="How to play">?</a><a class="pill" href="#settings" aria-label="Settings">⚙</a></nav>
 </header>
 
 <main class="dock" id="game"></main>
+<div class="tommy" id="tommy" aria-hidden="true"><div class="say" id="tommysay"></div><img id="tommyimg" src="tommy-idle.webp" alt="" width="360" height="432"></div>
+
+<section class="sheet" id="live"><div>
+  <h2>Live rooms <a class="pill" href="#play">Close</a></h2>
+  <div id="livebox"></div>
+</div></section>
+
+<section class="sheet" id="settings"><div>
+  <h2>Settings <a class="pill" href="#play">Close</a></h2>
+  <div class="set">
+    <label class="opt"><span><b>Sound</b><small>Crowd noise and the stadium horn</small></span><input type="checkbox" class="tog" id="setsound"></label>
+    <label class="opt"><span><b>Crowd volume</b><small id="volval">100%</small></span><input type="range" id="setvol" min="0" max="100" step="5" aria-label="Crowd volume"></label>
+    <label class="opt"><span><b>Tommy</b><small>Your bronze sideline buddy</small></span><input type="checkbox" class="tog" id="settommy"></label>
+    <div class="opt"><span><b>Motion</b><small>Reduce swaps slides, bounces and the ball flight for simple fades</small></span><div class="seg" role="group" aria-label="Motion"><button type="button" data-motion="auto">System</button><button type="button" data-motion="calm">Reduce</button></div></div>
+    <div class="opt"><span><b>Graphics</b><small>Low is easier on older phones and batteries</small></span><div class="seg" role="group" aria-label="Graphics quality"><button type="button" data-gfx="high">High</button><button type="button" data-gfx="low">Low</button></div></div>
+    <form class="opt" id="setnamef" autocomplete="off"><span><b>Name</b><small>Shown on the leaderboard and in live rooms</small></span><span style="display:flex;gap:8px;flex:none"><input type="text" id="setname" maxlength="20" placeholder="Your name" aria-label="Your name" style="min-height:44px;width:150px;flex:none"><button class="btn" type="submit" style="min-height:44px">Save</button></span></form>
+    <div class="opt"><span><b>Clear data on this device</b><small>Streak, footballs, past scores and settings saved in this browser</small></span><button class="btn danger" type="button" id="setclear" style="min-height:44px">Clear</button></div>
+  </div>
+  <p class="note">Tommy is a cartoon tribute to the 1930 Trojan Shrine statue, modeled and rendered in Blender for this game. Unofficial fan game, not affiliated with USC.</p>
+</div></section>
 
 <section class="sheet" id="board"><div>
   <h2>Today's board <a class="pill" href="#play">Close</a></h2>
@@ -218,6 +293,7 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
     <li><b>1</b>game a day</li>
     <li><b>+</b>Keep playing for bonus prompts</li>
     <li><b>🔥</b>Daily streaks unlock new footballs</li>
+    <li><b>Live</b>Pass the football with friends in a live room</li>
   </ul>
   <p class="note">Unofficial fan game. Not affiliated with the University of Southern California.</p>
 </div></section>
@@ -227,8 +303,8 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
    buzzy oscillator shaped by vowel formants, with its own pitch, wobble, start time and length,
    plus hand claps, all fed through a short stadium echo. Bigger throws = more voices, louder, longer. */
 {
-let ctx = null, master = null, bus = null, bed = null, noiseBuf = null, muted = false;
-try { muted = localStorage.getItem('deepball-muted') === '1'; } catch (e) {}
+let ctx = null, master = null, bus = null, bed = null, noiseBuf = null, muted = false, vol = 1;
+try { muted = localStorage.getItem('deepball-muted') === '1'; const v = localStorage.getItem('trojillion-vol'); if (v != null) vol = Math.min(1, Math.max(0, +v)); } catch (e) {}
 const R = (a, b) => a + Math.random() * (b - a);
 const VOWELS = { ah: [800, 1200, 2500], eh: [550, 1800, 2500], oh: [500, 900, 2400], oo: [350, 800, 2300], ay: [650, 1700, 2600] };
 // One fan's yell. shape: 'cheer' (rises then holds), 'groan' (falls), 'ooh' (swells).
@@ -269,11 +345,13 @@ const horn = t0 => {
 };
 window.Crowd = {
   get muted() { return muted; },
+  get volume() { return vol; },
+  setVolume(v) { vol = v; try { localStorage.setItem('trojillion-vol', String(v)); } catch (e) {} if (master && !muted) master.gain.setTargetAtTime(vol, ctx.currentTime, .05); },
   init() {
     try {
       if (!ctx) {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
-        master = ctx.createGain(); master.gain.value = muted ? 0 : 1;
+        master = ctx.createGain(); master.gain.value = muted ? 0 : vol;
         const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4;
         master.connect(comp); comp.connect(ctx.destination);
         // bus -> dry + two echo taps (big open stadium)
@@ -291,7 +369,7 @@ window.Crowd = {
       if (ctx.state === 'suspended') ctx.resume();
     } catch (e) { ctx = null; }
   },
-  setMuted(m) { muted = m; try { localStorage.setItem('deepball-muted', m ? '1' : '0'); } catch (e) {} if (master) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, .05); },
+  setMuted(m) { muted = m; try { localStorage.setItem('deepball-muted', m ? '1' : '0'); } catch (e) {} if (master) master.gain.setTargetAtTime(m ? 0 : vol, ctx.currentTime, .05); },
   // Rising "ooooh" while the ball is in the air; bigger throws build more.
   flight(sec, yards) { if (!ctx) return; const k = Math.min(yards, 100) / 100; if (k > .15) crowd(ctx.currentTime + sec * .35, k * .5, sec * .75, 'ooh'); },
   land(yards, td, inc) { if (!ctx) return; const t = ctx.currentTime, k = Math.min(yards, 100) / 100;
@@ -333,11 +411,17 @@ window.skinById = id => SKINS.find(k => k.id === id) || SKINS[0];
    Fill in the Supabase project URL and its public (anon / publishable) key to turn on
    the shared leaderboard and live answer rarity. Leave empty for a solo game. */
 window.TROJ_SUPA = { url: 'https://nxtyokvvkckcgwjvmovh.supabase.co', key: 'sb_publishable_QyP20TrsOXyoObiZY5cj3Q_23RPYPrq' };
+// Live rooms use the same project's Realtime channels (no tables). TROJ_LIVE can point elsewhere.
+window.TROJ_LIVE = window.TROJ_LIVE || window.TROJ_SUPA;
+window.sbClient = async C => {
+  if (!window.supabase) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
+  const all = window.sbClients || (window.sbClients = {}), k = C.url + ' ' + C.key;
+  return all[k] || (all[k] = window.supabase.createClient(C.url, C.key));
+};
 window.supaBackend = async () => {
   const C = window.TROJ_SUPA;
   if (!C || !C.url || !C.key) return [null, null];
-  if (!window.supabase) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
-  const sb = window.supabase.createClient(C.url, C.key);
+  const sb = await window.sbClient(C);
   let { data: { session } } = await sb.auth.getSession();
   if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
   const uid = session.user.id, names = {};
@@ -364,6 +448,52 @@ window.supaBackend = async () => {
   return [db, user];
 };
 </script>
+<script>
+/* Tommy, the bronze companion. Three Blender renders (idle, cheer, sad); the game calls Tommy.react. */
+(() => {
+  const box = document.getElementById('tommy'), img = document.getElementById('tommyimg'), say = document.getElementById('tommysay');
+  const SRC = { idle: 'tommy-idle.webp', cheer: 'tommy-cheer.webp', sad: 'tommy-sad.webp' };
+  Object.values(SRC).forEach(s => { new Image().src = s; });
+  let last = '', sayT = 0, poseT = 0;
+  const pose = (p, hold) => {
+    if (!img.src.endsWith(SRC[p])) img.src = SRC[p];
+    box.classList.remove('cheer', 'sad'); void img.offsetWidth; if (p !== 'idle') box.classList.add(p);
+    clearTimeout(poseT); if (hold) poseT = setTimeout(() => pose('idle'), hold);
+  };
+  const talk = (t, ms = 3200) => { say.textContent = t; say.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => say.classList.remove('on'), ms); };
+  const pick = a => a[(Math.random() * a.length) | 0];
+  const L = {
+    intro: ['Fight On! Name what nobody else will.', 'Think deep cuts, not the obvious.', 'Ready when you are, Trojan.'],
+    td: ['TOUCHDOWN!', 'Nobody saw that coming!', 'Straight to the highlight reel.'],
+    good: ['Deep ball!', 'Nice read!', "Now that's a throw."],
+    meh: ['Solid gain.', 'Moving the chains.', "We'll take it."],
+    low: ['Everyone had that one.', 'Straight into coverage.', 'Go rarer next time.'],
+    late: ['The clock beat us!', 'Delay of game...'],
+    miss: ['Not on the list. Try another!', 'Hmm, not that one.', 'Check the suggestions.'],
+    done: ['Good game! Same time tomorrow?', 'Fight On! See you tomorrow.', 'What a game.'],
+    poke: ['Fight On!', 'Careful, I am 8 feet of bronze.', "I've stood guard since 1930.", 'Pick something rare!', 'Conquest!']
+  };
+  window.Tommy = {
+    react(kind, y, key) {
+      if (key) { if (key === last) return; last = key; }
+      if (kind === 'reveal') {
+        if (y < 0) { pose('sad', 2600); talk(pick(L.late)); }
+        else if (y >= 100) { pose('cheer', 2800); talk(pick(L.td)); }
+        else if (y >= 70) { pose('cheer', 2200); talk(pick(L.good)); }
+        else if (y >= 35) { pose('idle'); talk(pick(L.meh)); }
+        else { pose('sad', 2400); talk(pick(L.low)); }
+      } else if (kind === 'miss') { pose('sad', 1400); talk(pick(L.miss), 2200); }
+      else if (kind === 'intro') { pose('idle'); talk(pick(L.intro), 4500); }
+      else if (kind === 'done') { pose('cheer', 2600); talk(pick(L.done), 4500); }
+      else { pose('idle'); clearTimeout(sayT); say.classList.remove('on'); }
+    }
+  };
+  img.addEventListener('click', () => { pose('cheer', 1500); talk(pick(L.poke), 2200); });
+  // On narrow screens Tommy stands on top of the game panel, so track its height.
+  const dock = document.getElementById('game');
+  new ResizeObserver(() => document.documentElement.style.setProperty('--dockh', dock.offsetHeight + 'px')).observe(dock);
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
@@ -373,10 +503,12 @@ try {
 if (!window.THREE) throw 'no three';
 const T = THREE, field = document.getElementById('field'), callout = document.getElementById('callout');
 const renderer = new T.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+let lowGfx = false; try { lowGfx = localStorage.getItem('trojillion-gfx') === 'low'; } catch (e) {}
+const ratio = () => lowGfx ? Math.min(devicePixelRatio || 1, 1) * .75 : Math.min(devicePixelRatio || 1, 2);
+renderer.setPixelRatio(ratio());
 field.prepend(renderer.domElement);
 field.classList.add('three');
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const cvs = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.anisotropy = 8; return t; };
 const scene = new T.Scene();
@@ -571,6 +703,8 @@ const show = (txt, ms) => { callout.textContent = txt; callout.classList.add('sh
 
 window.C3 = {
   setSkin(id) { applySkin(skinById(id)); },
+  setQuality(low) { if (low === lowGfx) return; lowGfx = low; renderer.setPixelRatio(ratio()); resize(); },
+  setCalm(v) { reduce = v; },
   reset() { fl = null; trail.visible = false; confetti.visible = false; hideMarks(); holdBall(); arm.visible = true; arm.rotation.set(0, 0, 0); arm.position.y = -0.42; camGoal.copy(camHome); lookGoal.set(0, 3, 45); callout.classList.remove('show'); if (reduce) { camera.position.copy(camHome); look.copy(lookGoal); } },
   throwTo(y) {
     this.reset();
@@ -1581,7 +1715,7 @@ const render = () => {
         $('msg').className = 'msg bad';
         $('sugg').innerHTML = opts.map((o, i) => `<button type="button" class="chip" data-i="${i}">${esc(o.name)}</button>`).join('');
         $('sugg').querySelectorAll('.chip').forEach(b => b.onclick = () => { const o = opts[+b.dataset.i]; lockIn(o.name, yardsFor(cat, o)); });
-        const ff = $('f'); ff.classList.remove('shake'); void ff.offsetWidth; ff.classList.add('shake');
+        const ff = $('f'); ff.classList.remove('shake'); void ff.offsetWidth; ff.classList.add('shake'); window.Tommy?.react('miss');
         inp.select(); return;
       }
       lockIn(hit.name, yardsFor(cat, hit));
@@ -1631,6 +1765,12 @@ const render = () => {
       try { await navigator.clipboard.writeText(`Trojillion #${GAMENO}\n${total()} yards ${grid}\nFight On!`); $('copy').textContent = 'Copied'; } catch (e) { $('copy').textContent = 'Copy blocked'; }
     };
   }
+  // Tommy reacts once per moment (re-renders for other reasons don't repeat it).
+  const tag = DAY + ':' + S.i + (X ? 'x' + S.x.n : '');
+  if (S.phase === 'intro') window.Tommy?.react('intro', 0, 'i' + tag);
+  else if (P === 'play') window.Tommy?.react('play', 0, 'p' + tag);
+  else if (P === 'reveal') { const a = X ? S.x.ans : S.ans[S.i]; window.Tommy?.react('reveal', a ? (X ? S.x.y : S.yds[S.i]) : -1, 'r' + tag); }
+  else window.Tommy?.react('done', 0, 'd' + DAY);
   renderBoard();
 };
 // ---- Calendar of past games ----
@@ -1750,9 +1890,17 @@ const renderLeaders = async () => {
 };
 addEventListener('hashchange', () => { if (location.hash === '#leaders') { renderLeaders(); fetchOthers(); } });
 
-const soundBtn = $('sound');
-const paintSound = () => { soundBtn.textContent = Crowd.muted ? 'Sound off' : 'Sound on'; soundBtn.setAttribute('aria-pressed', String(!Crowd.muted)); };
-soundBtn.onclick = () => { Crowd.init(); Crowd.setMuted(!Crowd.muted); paintSound(); }; paintSound();
+// Shared with the settings panel and live rooms (scripts further down).
+window.TJ = {
+  POOL, match, suggest, esc, myName,
+  rarity: (cat, it) => Math.max(1, Math.round(100 * (1 - it.w / cat.W) ** 4)),
+  saveName: async n => {
+    setMyName(n); syncNameBox();
+    try { if (window.supaRename && S.ans.length && !PAST()) await window.supaRename(myName(), REAL); else if (!PAST() && S.ans.length) save(); } catch (e) {}
+    if (S.phase === 'intro' && $('startname')) $('startname').value = myName();
+    renderLeaders(); fetchOthers();
+  }
+};
 const start = d => {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
@@ -1798,7 +1946,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 <script>
 // Motion helpers: ripple on presses, closing animation for panels, cascade order for list rows, count-up scores.
 (() => {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const sys = matchMedia('(prefers-reduced-motion: reduce)'), calm = { get matches() { return sys.matches || document.documentElement.classList.contains('calm'); } };
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest('.btn,.pill,.chip,.cd,.sk button');
     if (!b || b.disabled || calm.matches) return;
@@ -1831,6 +1979,307 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
   };
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.querySelectorAll && n.querySelectorAll('.big').forEach(count))))
     .observe(document.getElementById('game'), { childList: true });
+})();
+</script>
+<script>
+// Settings panel. Everything is stored in this browser only.
+(() => {
+  const root = document.documentElement, $ = id => document.getElementById(id);
+  const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const sys = matchMedia('(prefers-reduced-motion: reduce)');
+  const apply = () => {
+    const calm = get('trojillion-motion', 'auto') === 'calm';
+    root.classList.toggle('calm', calm);
+    window.C3?.setCalm?.(calm || sys.matches);
+    root.classList.toggle('notommy', get('trojillion-tommy', '1') === '0');
+    window.C3?.setQuality?.(get('trojillion-gfx', 'high') === 'low');
+  };
+  const paint = () => {
+    $('setsound').checked = !Crowd.muted;
+    $('setvol').value = Math.round(Crowd.volume * 100); $('volval').textContent = $('setvol').value + '%';
+    $('settommy').checked = get('trojillion-tommy', '1') !== '0';
+    document.querySelectorAll('[data-motion]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motion === get('trojillion-motion', 'auto'))));
+    document.querySelectorAll('[data-gfx]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gfx === get('trojillion-gfx', 'high'))));
+    if (document.activeElement !== $('setname')) $('setname').value = TJ.myName();
+  };
+  $('setsound').onchange = e => { Crowd.init(); Crowd.setMuted(!e.target.checked); };
+  $('setvol').oninput = e => { Crowd.init(); Crowd.setVolume(e.target.value / 100); $('volval').textContent = e.target.value + '%'; };
+  $('settommy').onchange = e => { put('trojillion-tommy', e.target.checked ? '1' : '0'); apply(); };
+  document.querySelectorAll('[data-motion]').forEach(b => b.onclick = () => { put('trojillion-motion', b.dataset.motion); apply(); paint(); });
+  document.querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { put('trojillion-gfx', b.dataset.gfx); apply(); paint(); });
+  $('setnamef').onsubmit = async e => {
+    e.preventDefault(); const b = e.target.querySelector('button');
+    await TJ.saveName($('setname').value); b.textContent = 'Saved'; setTimeout(() => { b.textContent = 'Save'; }, 1500);
+  };
+  $('setclear').onclick = () => {
+    if (!confirm('Clear everything Trojillion saved in this browser? Your streak, unlocked footballs, past scores and settings will be gone from this device. Scores already on the leaderboard stay there.')) return;
+    try { Object.keys(localStorage).filter(k => /^(deepball|trojillion)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    location.hash = ''; location.reload();
+  };
+  sys.addEventListener?.('change', apply);
+  addEventListener('hashchange', () => { if (location.hash === '#settings') paint(); });
+  apply(); paint();
+})();
+</script>
+<script>
+/* Live rooms ("Hot Route"): pass the football around a room in real time. Whoever has it names an answer
+   nobody in the room has used for this prompt before their clock runs out, or they're sacked and out.
+   Every sack starts a new prompt. Last Trojan standing wins. Runs on Supabase Realtime (broadcast and
+   presence, no tables): the host's browser runs the game and sends its state to everyone; if the host
+   leaves, the player who has been in the room longest takes over. */
+(() => {
+  const $ = id => document.getElementById(id), box = $('livebox'), E = s => TJ.esc(s);
+  const MAX = 10, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', SITE = 'https://alanlicodes.github.io/trojillion/';
+  const me = (() => { let id = ''; try { id = sessionStorage.getItem('troj-live-id') || ''; } catch (e) {} if (!id) { id = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('troj-live-id', id); } catch (e) {} } return id; })();
+  const nick = () => TJ.myName() || 'Trojan ' + me.slice(0, 3).toUpperCase();
+  const catOf = id => TJ.POOL.find(c => c.id === id);
+  let sb = null, lobby = null, ch = null, code = '', pub = true, hosting = false, st = null, people = {}, deadline = 0;
+  let view = 'home', err = '', msg = '', busy = false, beat = 0, lastShown = '';
+
+  const subscribe = c => new Promise((ok, no) => {
+    const t = setTimeout(() => no(new Error('timeout')), 9000);
+    c.subscribe(s => { if (s === 'SUBSCRIBED') { clearTimeout(t); ok(); } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') { clearTimeout(t); no(new Error(s)); } });
+  });
+  const client = async () => {
+    if (sb) return sb;
+    const C = window.TROJ_LIVE; if (!C || !C.url || !C.key) throw new Error('off');
+    return (sb = await window.sbClient(C));
+  };
+  const openLobby = async () => {
+    if (lobby) return lobby;
+    const s = await client(), l = s.channel('troj-lobby', { config: { presence: { key: me, enabled: true } } });
+    l.on('presence', { event: 'sync' }, () => { if (view === 'home') paint(); });
+    try { await subscribe(l); } catch (e) { s.removeChannel(l); throw e; }
+    // Browsers that haven't tracked anything get no presence updates, so everyone checks in.
+    try { await l.track({ t: Date.now() }); } catch (e) {}
+    return (lobby = l);
+  };
+  const rooms = () => {
+    if (!lobby) return [];
+    const out = [];
+    Object.values(lobby.presenceState()).forEach(ms => ms.forEach(m => { if (m.room && m.room !== code && m.n < MAX) out.push(m); }));
+    return out.sort((a, b) => b.n - a.n || a.t - b.t);
+  };
+  // Public rooms waiting for players are listed in the lobby channel by their host.
+  const advertise = async () => {
+    if (!hosting || !lobby) return;
+    try { await lobby.track(pub && st && st.phase === 'lobby' ? { room: code, host: nick(), n: st.order.length, t: Date.now() } : { t: Date.now() }); } catch (e) {}
+  };
+  const newCode = () => Array.from({ length: 4 }, () => LETTERS[(Math.random() * LETTERS.length) | 0]).join('');
+
+  // ---- host side ----
+  const send = () => {
+    if (!ch || !hosting || !st) return;
+    st.v = (st.v || 0) + 1; st.host = me;
+    st.left = st.phase === 'play' ? Math.max(0, deadline - Date.now()) : 0;
+    ch.send({ type: 'broadcast', event: 'st', payload: st });
+    shown(); paint();
+  };
+  const seat = () => {
+    const ids = Object.entries(people).sort((a, b) => a[1].t - b[1].t || (a[0] < b[0] ? -1 : 1)).map(x => x[0]).slice(0, MAX);
+    st.order = ids; ids.forEach(id => { st.names[id] = people[id].name; });
+  };
+  const nextAfter = id => { const o = st.order, i = o.indexOf(id); for (let k = 1; k <= o.length; k++) { const x = o[(i + k) % o.length]; if (x !== id && st.alive.includes(x)) return x; } return null; };
+  const newRound = first => {
+    const left = TJ.POOL.filter(c => !st.cats.includes(c.id)), cat = left[(Math.random() * left.length) | 0] || TJ.POOL[0];
+    st.cats.push(cat.id); st.cat = cat.id; st.used = []; st.round++; st.secs = 15; st.turn = first;
+    deadline = Date.now() + (st.secs + 3) * 1000; // a few extra seconds to read a new prompt
+  };
+  const start = () => {
+    seat(); if (st.order.length < 2) return;
+    Object.assign(st, { phase: 'play', alive: st.order.slice(), out: [], yds: {}, cats: [], round: 0, last: null, note: '', winner: null });
+    st.alive.forEach(id => { st.yds[id] = 0; });
+    newRound(st.alive[(Math.random() * st.alive.length) | 0]);
+    send(); advertise();
+  };
+  const sack = (id, why) => {
+    if (!st.alive.includes(id)) return;
+    st.alive = st.alive.filter(x => x !== id); st.out.push(id);
+    st.last = { id, sacked: true, why: why || 'clock', k: Date.now() };
+    if (st.alive.length <= 1) { st.phase = 'over'; st.winner = st.alive[0] || id; st.turn = null; send(); advertise(); return; }
+    if (st.turn === id) newRound(nextAfter(id));
+    send();
+  };
+  const onAnswer = p => {
+    if (!st || st.phase !== 'play' || p.id !== st.turn) return;
+    const cat = catOf(st.cat), hit = TJ.match(cat, p.text || '');
+    if (!hit || st.used.includes(hit.name)) return;
+    const y = TJ.rarity(cat, hit);
+    st.used.push(hit.name); st.yds[p.id] = (st.yds[p.id] || 0) + y;
+    st.last = { id: p.id, a: hit.name, y, k: Date.now() }; st.note = '';
+    st.secs = Math.max(6, st.secs - .5); st.turn = nextAfter(p.id); deadline = Date.now() + st.secs * 1000;
+    if (st.used.length >= cat.items.length) { newRound(st.turn); st.note = 'Every answer is taken. New prompt!'; }
+    send();
+  };
+  setInterval(() => {
+    if (!hosting || !st || st.phase !== 'play') return;
+    if (Date.now() >= deadline) sack(st.turn);
+    else if (++beat % 25 === 0) send(); // keep late joiners and clocks in step
+  }, 100);
+
+  // ---- everyone ----
+  const onPresence = () => {
+    people = {}; Object.entries(ch.presenceState()).forEach(([k, ms]) => { people[k] = ms[0]; });
+    if (st && !hosting && !people[st.host]) {
+      // The host left: whoever has been here longest takes over from the last state.
+      const next = Object.entries(people).sort((a, b) => a[1].t - b[1].t || (a[0] < b[0] ? -1 : 1))[0];
+      if (next && next[0] === me) { hosting = true; st.host = me; if (st.phase === 'play') deadline = Math.max(deadline, Date.now() + 3000); }
+    }
+    if (hosting && st) {
+      if (st.phase === 'lobby') { seat(); send(); advertise(); }
+      else {
+        if (st.phase === 'play') st.alive.filter(id => !people[id]).forEach(id => sack(id, 'left'));
+        Object.keys(people).forEach(id => { if (!st.names[id]) st.names[id] = people[id].name; });
+        send();
+      }
+    }
+    paint();
+  };
+  const shown = () => {
+    // Crowd reaction for each new pass or sack.
+    const l = st && st.last, k = l ? l.k + ':' + l.id : '';
+    if (!k || k === lastShown) return; const first = !lastShown; lastShown = k; if (first) return;
+    try { Crowd.init(); l.sacked ? Crowd.land(0, false, true) : Crowd.land(l.y, l.y >= 100, false); } catch (e) {}
+  };
+  const gotState = p => {
+    if (hosting && p.host !== me) {
+      const a = people[p.host], b = people[me];
+      if (a && (!b || a.t < b.t)) hosting = false; else return; // two hosts after a hand-off: the longer-standing one wins
+    }
+    if (st && st.host === p.host && p.v <= st.v) return;
+    const before = st;
+    st = p; deadline = Date.now() + (p.left || 0);
+    if (!before || before.turn !== p.turn || before.round !== p.round) msg = '';
+    shown(); paint();
+  };
+  const enter = async (c, create) => {
+    if (busy) return; busy = true;
+    err = ''; msg = ''; code = c; st = null; people = {}; hosting = false; lastShown = ''; view = 'room'; paint();
+    try {
+      const s = await client();
+      try { await openLobby(); } catch (e) {}
+      ch = s.channel('troj-room-' + c, { config: { presence: { key: me }, broadcast: { self: false } } });
+      ch.on('broadcast', { event: 'st' }, ({ payload }) => gotState(payload))
+        .on('broadcast', { event: 'ans' }, ({ payload }) => { if (hosting) onAnswer(payload); })
+        .on('broadcast', { event: 'hi' }, () => { if (hosting) send(); })
+        .on('presence', { event: 'sync' }, onPresence);
+      await subscribe(ch);
+      await ch.track({ name: nick(), t: Date.now() });
+      if (create) { hosting = true; st = { v: 0, phase: 'lobby', host: me, order: [me], names: { [me]: nick() }, alive: [], out: [], used: [], yds: {}, cats: [], round: 0 }; send(); advertise(); }
+      else {
+        ch.send({ type: 'broadcast', event: 'hi', payload: {} });
+        setTimeout(() => { if (ch && !st && code === c) { leave(); err = `No room is open with code ${c}. Check the code, or host your own.`; paint(); } }, 4500);
+      }
+    } catch (e) { leave(); err = e.message === 'off' ? 'Live rooms are not set up on this copy of the game.' : `Live rooms couldn't connect here. Try the website: <a href="${SITE}" target="_blank" rel="noopener">${SITE.replace('https://', '')}</a>`; }
+    busy = false; paint();
+  };
+  const leave = () => {
+    if (hosting && lobby) { try { lobby.track({ t: Date.now() }); } catch (e) {} }
+    if (ch && sb) { try { sb.removeChannel(ch); } catch (e) {} }
+    ch = null; hosting = false; st = null; people = {}; code = ''; view = 'home'; msg = '';
+  };
+  const submit = text => {
+    if (!st || st.turn !== me) return;
+    const cat = catOf(st.cat), hit = TJ.match(cat, text);
+    if (!text.trim()) { msg = 'Type an answer first.'; }
+    else if (!hit) { const s = TJ.suggest(cat, text).filter(o => !st.used.includes(o.name)); msg = `"${E(text.trim())}" isn't on our list.` + (s.length ? ' Did you mean ' + s.map(o => `<button type="button" class="chip" data-say="${E(o.name)}">${E(o.name)}</button>`).join(' ') : ' Try another.'); }
+    else if (st.used.includes(hit.name)) { msg = `<b>${E(hit.name)}</b> is already taken. Try another.`; }
+    else { msg = ''; hosting ? onAnswer({ id: me, text: hit.name }) : ch.send({ type: 'broadcast', event: 'ans', payload: { id: me, text: hit.name } }); return; }
+    paint();
+    const f = $('lf'); if (f) { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+  };
+
+  // ---- drawing ----
+  const who = id => id === me ? 'You' : E((st && st.names[id]) || (people[id] && people[id].name) || 'A Trojan');
+  const pill = (id, extra = '') => `<span class="pl ${id === me ? 'me' : ''} ${extra}">${extra.includes('turn') ? '🏈 ' : ''}${st && st.host === id ? '👑 ' : ''}${who(id)}${st && st.phase !== 'lobby' && st.yds && st.yds[id] != null ? ` <i>${st.yds[id]} yds</i>` : ''}</span>`;
+  let drawn = '';
+  const paint = () => {
+    const typed = $('lans') ? $('lans').value : '', focused = document.activeElement && document.activeElement.id === 'lans';
+    let h = '';
+    if (view === 'home') {
+      const list = rooms();
+      h = `<p class="lede">Pass the football around a room. Whoever has it names an answer nobody in the room has used yet, before the clock runs out, or they're sacked. The clock gets shorter every pass. Last Trojan standing wins.</p>
+        <div class="livebar"><button class="btn gold" id="lquick">Quick play</button><button class="btn" id="lhost">Host a room</button></div>
+        <label class="why" style="display:flex;gap:8px;align-items:center;margin:0 0 12px;font-size:14px;color:var(--mute)"><input type="checkbox" id="lpub" ${pub ? 'checked' : ''}> List my room so anyone can join</label>
+        <form class="joinf" id="ljoin" autocomplete="off"><input type="text" id="lcode" maxlength="4" placeholder="CODE" aria-label="Room code" autocapitalize="characters"><button class="btn" type="submit">Join</button></form>
+        ${err ? `<p class="msg" style="display:block">${err}</p>` : ''}
+        <h3 style="font-size:18px;color:var(--gold);margin:14px 0 0">Open rooms</h3>
+        <div class="rooms">${list.length ? list.map(r => `<div class="room"><div><b>${E(r.host)}'s room</b><div class="why" style="margin:0;font-size:13px">${r.n}/${MAX} players · ${E(r.room)}</div></div><button class="btn gold" data-room="${E(r.room)}">Join</button></div>`).join('') : `<p class="note" style="margin:4px 0 0">${lobby ? 'No open rooms right now. Host one and share the code.' : 'Connecting...'}</p>`}</div>
+        <p class="note">Playing as <b>${E(nick())}</b>. Change your name in <a href="#settings">Settings</a>. Closing this panel leaves your room.</p>`;
+    } else if (!st) {
+      h = `<p class="lede">${busy ? 'Connecting...' : 'Looking for the room...'}</p><button class="btn ghost" id="lleave">Cancel</button>`;
+    } else if (st.phase === 'lobby') {
+      const n = st.order.length, watching = !st.order.includes(me);
+      h = `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><div class="why" style="margin:0;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)">Room code</div><div class="code">${E(code)}</div></div><button class="btn ghost" id="lcopy">Copy invite link</button></div>
+        <div class="players">${st.order.map(id => pill(id)).join('')}</div>
+        <p class="lede">${n < 2 ? 'Waiting for at least one more player. Share the code.' : `${n} players ready.`}${watching ? ' The room is full: you can watch this game.' : ''}</p>
+        <div class="livebar">${hosting ? `<button class="btn gold" id="lstart" ${n < 2 ? 'disabled' : ''}>Start game</button>` : `<p class="why" style="margin:0">Waiting for ${who(st.host)} to start.</p>`}<button class="btn ghost" id="lleave">Leave</button></div>`;
+    } else if (st.phase === 'play') {
+      const cat = catOf(st.cat), mine = st.turn === me, l = st.last;
+      const log = !l ? `${who(st.turn)} ${st.turn === me ? 'have' : 'has'} the ball first.` : l.sacked ? `<b>${who(l.id)}</b> ${l.why === 'left' ? 'left the room' : 'got sacked'}. New prompt!` : `<b>${who(l.id)}</b>: ${E(l.a)} <b>+${l.y}</b>`;
+      h = `<div class="meta"><span>Round ${st.round} · ${st.alive.length} left</span><span id="lsecs"></span></div>
+        <div class="prompt">${E(cat.q)}</div>
+        <div class="timer"><i id="lbar"></i></div>
+        <div class="players">${st.order.map(id => pill(id, (st.turn === id ? 'turn' : '') + (st.out.includes(id) ? ' out' : ''))).join('')}</div>
+        <div class="livelog" aria-live="polite">${st.note ? E(st.note) + ' ' : ''}${log}</div>
+        ${mine ? `<form id="lf" autocomplete="off"><input type="text" id="lans" aria-label="Your answer" placeholder="You have the ball! Type an answer" maxlength="60"><button class="btn gold" type="submit">Pass it</button></form><div class="msg" id="lmsg">${msg}</div>`
+               : `<p class="why" style="margin:4px 0 0">${st.alive.includes(me) ? `${who(st.turn)} has the ball. Be ready.` : st.order.includes(me) ? "You're out. Watch who survives." : "You're watching. You'll play next game."}</p>`}
+        ${st.used.length ? `<div class="used">${st.used.map(a => `<span>${E(a)}</span>`).join('')}</div>` : ''}
+        <div class="livebar" style="margin-top:14px"><button class="btn ghost" id="lleave">Leave room</button></div>`;
+    } else {
+      const ranks = [st.winner].concat(st.out.slice().reverse().filter(id => id !== st.winner));
+      h = `<div class="prompt" style="text-align:center">🏆 ${st.winner === me ? 'You win!' : who(st.winner) + ' wins!'}</div>
+        <ol class="stand">${ranks.map((id, i) => `<li><span class="rk">${i + 1}</span><span>${who(id)}</span><span class="y">${st.yds[id] || 0} yds</span></li>`).join('')}</ol>
+        <div class="livebar">${hosting ? '<button class="btn gold" id="lagain">Play again</button>' : `<p class="why" style="margin:0">Waiting for ${who(st.host)} to start another.</p>`}<button class="btn ghost" id="lleave">Leave</button></div>`;
+    }
+    if (h !== drawn) {
+      box.innerHTML = h; drawn = h;
+      const inp = $('lans');
+      if (inp) { inp.value = typed; if (focused || location.hash === '#live') inp.focus({ preventScroll: true }); }
+      wire();
+    }
+    clock();
+  };
+  const clock = () => {
+    if (!st || st.phase !== 'play' || !$('lbar')) return;
+    const left = Math.max(0, deadline - Date.now());
+    $('lbar').style.width = Math.min(100, left / st.secs / 10) + '%';
+    $('lbar').className = left < 4000 ? 'low' : '';
+    $('lsecs').textContent = Math.ceil(left / 1000) + 's';
+  };
+  setInterval(clock, 100);
+  const wire = () => {
+    const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+    on('lquick', async () => {
+      err = '';
+      try { await openLobby(); } catch (e) { err = `Live rooms couldn't connect here. Try the website: <a href="${SITE}" target="_blank" rel="noopener">${SITE.replace('https://', '')}</a>`; return paint(); }
+      const r = rooms()[0]; if (r) enter(r.room, false); else { pub = true; enter(newCode(), true); }
+    });
+    on('lhost', () => { pub = $('lpub').checked; enter(newCode(), true); });
+    on('lleave', () => { leave(); paint(); });
+    on('lstart', start);
+    on('lagain', () => { st.phase = 'lobby'; st.out = []; st.alive = []; st.turn = null; st.last = null; seat(); send(); advertise(); });
+    on('lcopy', async () => { try { await navigator.clipboard.writeText(`${SITE}#join-${code}`); $('lcopy').textContent = 'Copied'; } catch (e) { $('lcopy').textContent = 'Code: ' + code; } });
+    const pb = $('lpub'); if (pb) pb.onchange = () => { pub = pb.checked; };
+    const j = $('ljoin'); if (j) j.onsubmit = e => { e.preventDefault(); const c = $('lcode').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) { err = 'Room codes are 4 letters.'; return paint(); } enter(c, false); };
+    box.querySelectorAll('[data-room]').forEach(b => b.onclick = () => enter(b.dataset.room, false));
+    const f = $('lf'); if (f) f.onsubmit = e => { e.preventDefault(); submit($('lans').value); };
+    const lm = $('lmsg'); if (lm) lm.onclick = e => { const c = e.target.closest('[data-say]'); if (c) submit(c.dataset.say); };
+    const li = $('lans'); if (li) li.oninput = () => { if (msg) { msg = ''; $('lmsg').innerHTML = ''; } };
+  };
+  // Open the panel: connect to the lobby. Leave the panel: leave the room.
+  const opened = () => { if (view === 'home') { paint(); openLobby().then(() => paint(), () => { err = `Live rooms couldn't connect here. Try the website: <a href="${SITE}" target="_blank" rel="noopener">${SITE.replace('https://', '')}</a>`; paint(); }); } else paint(); };
+  addEventListener('hashchange', () => {
+    const m = location.hash.match(/^#join-([A-Za-z]{4})$/);
+    if (m) { location.replace('#live'); enter(m[1].toUpperCase(), false); return; }
+    if (location.hash === '#live') opened();
+    else if (view === 'room') { leave(); paint(); }
+  });
+  const m0 = location.hash.match(/^#join-([A-Za-z]{4})$/);
+  if (m0) { location.replace('#live'); enter(m0[1].toUpperCase(), false); }
+  else if (location.hash === '#live') opened();
+  else paint();
 })();
 </script>
 </body>
