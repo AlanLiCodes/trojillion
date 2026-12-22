@@ -2282,6 +2282,10 @@ const bug = () => {
   $('sbclk').classList.toggle('idle', S.phase === 'intro' && !X);
   const ck = $('sbclock'), P = ph();
   if (S.phase === 'intro') ck.textContent = 'Ready'; else if (P === 'done' || (S.phase === 'done' && !X)) ck.textContent = 'FINAL';
+  if (P === 'reveal') { // time taken on this answer
+    const t = X ? S.x.took : (S.took || [])[S.i];
+    if (t != null) { ck.textContent = (t >= 10 ? Math.round(t) : t.toFixed(1)) + 's'; $('sbq').textContent = 'Time'; }
+  }
   if (P !== 'play') $('sbclk').classList.remove('low');
   // Video boards: the left one mirrors the lower-third, the right one is the scoreboard.
   const bcat = X ? ALL.find(c => c.id === S.x.cat) : TODAY[Math.min(S.i, 6)], ba = X ? S.x.ans : S.ans[S.i], by = X ? S.x.y : S.yds[S.i];
@@ -2503,13 +2507,15 @@ const verdict = () => { const t = total(); return t >= 600 ? 'Heisman-level rari
 const lockIn = (name, y) => {
   if (ph() !== 'play') return;
   clearInterval(timerH);
+  // Seconds used on this prompt, shown on the scorebug clock after answering.
+  const took = Math.round(Math.min(SECS, Math.max(0, SECS - Math.max(0, S.end - Date.now()) / 1000)) * 10) / 10;
   if (inX()) {
     if (name) { addCareer(y); window.C3?.wave?.(); }
-    const x = S.x; x.ans = name; x.y = y; x.tot += y; x.best = Math.max(x.best, y); x.phase = 'reveal';
+    const x = S.x; x.ans = name; x.y = y; x.took = took; x.tot += y; x.best = Math.max(x.best, y); x.phase = 'reveal';
     persist(); render(); return;
   }
   if (name) { addCareer(y); window.C3?.wave?.(); }
-  S.ans[S.i] = name; S.yds[S.i] = y; S.phase = 'reveal'; persist(); render(); save(); renderLeaders();
+  S.ans[S.i] = name; S.yds[S.i] = y; (S.took = S.took || [])[S.i] = took; S.phase = 'reveal'; persist(); render(); save(); renderLeaders();
 };
 
 let saving = Promise.resolve();
