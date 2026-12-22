@@ -113,6 +113,8 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
 .streak{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px}.streak b{font-family:"Alfa Slab One",serif;font-size:30px;color:var(--gold);display:block;line-height:1}
 .unlock{margin:8px auto 12px;padding:10px 14px;border-radius:12px;background:rgba(255,204,0,.14);border:1.5px solid var(--gold);display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
 .unlock svg{width:60px;height:38px}
+.startf{display:flex;gap:8px}.startf input{min-height:50px}.startf .btn{min-width:110px}
+@media(max-width:480px){.startf{flex-direction:column}}
 .nameform{display:flex;gap:8px;margin:0 0 12px}.nameform input{min-height:44px}.nameform .btn{min-height:44px}
 .calnav{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.calnav b{font-size:18px}.calnav .pill{cursor:pointer;font-size:20px}.calnav .pill:disabled{opacity:.3;cursor:default}
 .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -313,7 +315,7 @@ window.supaBackend = async () => {
       const { data, error } = await sb.from('plays').select('uid,day,cats,answers,yards,name').eq('day', day).limit(5000);
       if (error) throw error;
       data.forEach(r => { names[r.uid] = r.name || ''; });
-      return { docs: data.map(r => ({ id: r.uid, data: () => ({ day: r.day, c: r.cats || [], a: r.answers || [], y: r.yards || [] }) })) };
+      return { docs: data.map(r => ({ id: r.uid, data: () => ({ day: r.day, c: r.cats || [], a: r.answers || [], y: r.yards || [], n: r.name || '' }) })) };
     } }) }),
     doc: path => ({
       get: async () => ({ exists: false, data: () => null }),
@@ -755,6 +757,8 @@ const renderLocker = () => {
   $('locker').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { SKIN = b.dataset.k; saveST(); wearSkin(); renderLocker(); });
 };
 
+const myName = () => { try { return (localStorage.getItem('trojillion-name') || '').trim().slice(0, 20); } catch (e) { return ''; } };
+const setMyName = n => { try { localStorage.setItem('trojillion-name', n.trim().slice(0, 20)); } catch (e) {} };
 let S, others = [], plays = [], db = null, uid = null, usr = null, dbReady = false;
 const fresh = () => ({ day: DAY, phase: 'intro', i: 0, ans: [], yds: [], end: 0 });
 
@@ -817,9 +821,10 @@ const render = () => {
     g.innerHTML = `<div class="meta"><span>Game #${GAMENO}</span><span>${PAST() ? 'Archive · ' + niceDay(DAY) : DAY}</span></div>
       <div class="prompt">Name what nobody else will.</div>
       ${PAST() ? `<div class="why" style="margin:-4px 0 12px">Practice game: scored against that day's answers. Doesn't count toward streaks or the leaderboard.</div>` : ''}
-      <button class="btn gold" id="go" style="width:100%">Play</button>
+      <form id="startf" class="startf" autocomplete="off"><input type="text" id="startname" maxlength="20" placeholder="Your name (optional)" aria-label="Your name for the leaderboard (optional)" value="${esc(myName())}"><button class="btn gold" id="go" type="submit">Play</button></form>
+      <div class="why" style="margin:8px 0 0;font-size:13px">Shown on the leaderboard. Leave it blank and press Enter to play without one.</div>
       ${PAST() ? '<button class="btn ghost" data-today style="width:100%;margin-top:8px">Back to today</button>' : ''}`;
-    $('go').onclick = () => { Crowd.init(); S.phase = 'play'; startClock(); persist(); render(); };
+    $('startf').onsubmit = e => { e.preventDefault(); Crowd.init(); setMyName($('startname').value); syncNameBox(); S.phase = 'play'; startClock(); persist(); render(); };
     g.querySelectorAll('[data-today]').forEach(b => b.onclick = () => loadDay(REAL));
   } else if (P === 'play') {
     setBall(0);
@@ -942,7 +947,7 @@ const lockIn = (name, y) => {
 let saving = Promise.resolve();
 const save = () => {
   if (!db || !uid || PAST()) return; // past days are practice
-  const data = { day: DAY, c: TODAY.map(c => c.id), a: TODAY.map((_, k) => S.ans[k] || ''), y: TODAY.map((_, k) => S.yds[k] || 0) };
+  const data = { day: DAY, n: myName(), c: TODAY.map(c => c.id), a: TODAY.map((_, k) => S.ans[k] || ''), y: TODAY.map((_, k) => S.yds[k] || 0) };
   saving = saving.then(() => db.doc('plays/' + uid).set(data)).catch(() => {});
 };
 
@@ -982,7 +987,7 @@ let lbSeq = 0;
 const renderLeaders = async () => {
   const L = $('lb'), seq = ++lbSeq; if (!L) return;
   const sum = a => (a || []).reduce((t, y) => t + (+y || 0), 0);
-  const rows = others.filter(p => p.a && p.a.some(Boolean)).map(p => ({ id: p.id, yds: sum(p.y), n: p.a.filter(Boolean).length, td: (p.y || []).filter(y => y >= 100).length }));
+  const rows = others.filter(p => p.a && p.a.some(Boolean)).map(p => ({ id: p.id, nm: (p.n || '').slice(0, 20), yds: sum(p.y), n: p.a.filter(Boolean).length, td: (p.y || []).filter(y => y >= 100).length }));
   if (S.yds.length && !PAST()) rows.push({ id: uid || 'me', me: true, yds: total(), n: S.yds.length, td: S.yds.filter(y => y >= 100).length });
   rows.sort((a, b) => b.yds - a.yds || b.n - a.n);
   if (!rows.length) { L.innerHTML = ''; $('lblede').textContent = PAST() ? `Nobody played ${niceDay(DAY)} on the day.` : db ? 'No throws yet today. Be the first on the board.' : 'Play a game to get on the board.'; return; }
@@ -996,7 +1001,7 @@ const renderLeaders = async () => {
   const shown = rows.slice(0, TOP).map((r, i) => [r, i]);
   if (mine >= TOP) shown.push(null, [rows[mine], mine]);
   L.innerHTML = shown.map(x => x ? li(x[0], x[1]) : '<li class="gap">⋯</li>').join('');
-  [...L.querySelectorAll('.nm')].forEach((el, k) => { const r = shown.filter(Boolean)[k][0]; el.textContent = r.me ? 'You' : (names[r.id] && names[r.id].name) || 'A Trojan fan'; });
+  [...L.querySelectorAll('.nm')].forEach((el, k) => { const r = shown.filter(Boolean)[k][0]; el.textContent = r.me ? (myName() ? myName() + ' (you)' : 'You') : r.nm || (names[r.id] && names[r.id].name) || 'A Trojan fan'; });
 };
 addEventListener('hashchange', () => { if (location.hash === '#leaders') { renderLeaders(); fetchOthers(); } });
 
@@ -1014,7 +1019,7 @@ const start = d => {
   renderLeaders();
   const hosted = !window.claude?.use;
   const backend = hosted ? (window.supaBackend ? window.supaBackend().catch(() => [null, null]) : null) : Promise.all([claude.use('db'), claude.use('user')]);
-  if (hosted && window.TROJ_SUPA?.url) setupName();
+  setupName(hosted);
   if (backend) {
     backend.then(async ([d1, u]) => {
       db = d1;
@@ -1027,17 +1032,19 @@ const start = d => {
   }
 };
 // Hosted site: players pick the name shown next to their score.
-function setupName() {
+// The name players pick (on the start screen or here) is what the leaderboard shows.
+function syncNameBox() { const i = $('myname'); if (i && document.activeElement !== i) i.value = myName(); }
+function setupName(hosted) {
   const f = $('nameform'), inp = $('myname'); f.hidden = false;
-  $('lbnote').textContent = 'Ranked by today\'s total yards. Bonus throws don\'t count. Your name is visible to everyone who plays.';
-  try { inp.value = localStorage.getItem('trojillion-name') || ''; } catch (e) {}
+  $('lbnote').textContent = hosted ? 'Ranked by today\'s total yards. Bonus throws don\'t count. Your name is visible to everyone who plays.'
+    : 'Ranked by today\'s total yards. Bonus throws don\'t count. Players without a name show their Claude account name.';
+  syncNameBox();
   f.onsubmit = async e => {
     e.preventDefault();
-    const n = inp.value.trim().slice(0, 20);
-    try { localStorage.setItem('trojillion-name', n); } catch (e) {}
+    setMyName(inp.value);
     const b = f.querySelector('button'); b.textContent = 'Saved';
-    try { if (window.supaRename && S.ans.length) await window.supaRename(n, REAL); } catch (e) {}
-    await fetchOthers(); setTimeout(() => { b.textContent = 'Save'; }, 1500);
+    try { if (window.supaRename && S.ans.length && !PAST()) await window.supaRename(myName(), REAL); else if (!PAST() && S.ans.length) save(); } catch (e) {}
+    renderLeaders(); await fetchOthers(); setTimeout(() => { b.textContent = 'Save'; }, 1500);
   };
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
