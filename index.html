@@ -862,13 +862,8 @@ window.crowdLevel = (tgt, holdSec) => { cheer.tgt = tgt; cheer.hold = performanc
 // You: camera at eye height, with your throwing arm.
 const camera = new T.PerspectiveCamera(62, 2, 0.05, 600);
 camera.position.set(1.5, 1.8, -1); scene.add(camera);
-const arm = new T.Group(); arm.position.set(0.34, -0.42, -0.55); camera.add(arm);
-const sleeve = new T.Mesh(new T.CylinderGeometry(0.07, 0.09, 0.55, 14), new T.MeshLambertMaterial({ color: 0x990000 }));
-sleeve.rotation.x = Math.PI / 2.4; sleeve.position.set(0.05, -0.1, 0.2); arm.add(sleeve);
-const stripe = new T.Mesh(new T.CylinderGeometry(0.072, 0.072, 0.05, 14), new T.MeshLambertMaterial({ color: 0xffcc00 }));
-stripe.rotation.x = Math.PI / 2.4; stripe.position.set(0.04, -0.03, 0.03); arm.add(stripe);
-const hand = new T.Mesh(new T.SphereGeometry(0.075, 14, 10), new T.MeshLambertMaterial({ color: 0x5a2a12 }));
-hand.scale.set(1, .8, 1.2); hand.position.set(0, 0.02, -0.06); arm.add(hand);
+const ARM_Y = -0.36;
+const arm = new T.Group(); arm.position.set(0.3, ARM_Y, -0.9); camera.add(arm);
 
 let ballBody, laceMat;
 // A real football shape: a lathe profile with pointed tips (long axis on z), pebbled leather via a bump map,
@@ -919,7 +914,44 @@ const applySkin = sk => {
   trail.material.color.set(sk.trail); halo.material.color.set(sk.halo || sk.trail);
   halo.userData.big = !!sk.big;
 };
-const holdBall = () => { halo.visible = false; arm.add(ball); ball.position.set(0, 0.11, -0.12); ball.rotation.set(0.2, 0.3, 0.4); ball.scale.setScalar(1); };
+// A gloved right hand in a quarterback grip: fingers across the laces, thumb underneath,
+// palm off the ball's right side, then wristband and a cardinal sleeve with gold stripes.
+// Built in the ball's own frame (long axis Z, laces on top, +Z toward you), so it fits any skin.
+const grip = new T.Group(); grip.rotation.set(0.9, 0.95, -0.35); grip.scale.setScalar(0.8); arm.add(grip);
+{
+  const glove = new T.MeshPhongMaterial({ color: 0x17171c, shininess: 38, specular: 0x3a3a44 });
+  const palmMat = new T.MeshPhongMaterial({ color: 0x24242b, shininess: 20, specular: 0x222228 });
+  const on = (th, z, off) => { const r = ballR(z) + off, a = th * Math.PI / 180; return new T.Vector3(Math.sin(a) * r, Math.cos(a) * r, z); };
+  const knuckle = new T.SphereGeometry(1, 10, 8);
+  const finger = (z0, z1, th0, th1, w, joints) => {
+    const pts = []; for (let i = 0; i <= 10; i++) { const u = i / 10; pts.push(on(th0 + (th1 - th0) * u, z0 + (z1 - z0) * u, w * .85)); }
+    grip.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 20, w, 8, false), glove));
+    [1, ...joints].forEach(u => { const k = new T.Mesh(knuckle, glove); k.scale.setScalar(w * (u === 1 ? 1 : 1.12)); k.position.copy(on(th0 + (th1 - th0) * u, z0 + (z1 - z0) * u, w * .85)); grip.add(k); });
+  };
+  // Index near the back tip, the rest across the laces; pinky shortest.
+  finger(.078, .074, 100, -38, .0118, [.42, .72]);
+  finger(.045, .042, 100, -52, .0124, [.40, .70]);
+  finger(.013, .012, 100, -44, .0118, [.40, .70]);
+  finger(-.017, -.014, 98, -22, .0100, [.42, .74]);
+  // Thumb wraps under the ball from the heel of the palm.
+  finger(.060, .020, 150, 222, .0135, [.5]);
+  // Palm: a flattened pad against the ball's right side.
+  const palm = new T.Mesh(new T.SphereGeometry(1, 16, 12), palmMat);
+  const pa = 118 * Math.PI / 180, pr = ballR(.03) + .022;
+  palm.position.set(Math.sin(pa) * pr, Math.cos(pa) * pr, .032); palm.rotation.z = Math.atan2(Math.cos(pa), Math.sin(pa));
+  palm.scale.set(.026, .055, .068); grip.add(palm);
+  // Wrist and forearm run back toward you, down and to the right.
+  // Aimed in screen terms (toward the lower-right corner and you), then turned into the ball's frame.
+  const dir = new T.Vector3(.5, -.72, .62).normalize().applyQuaternion(grip.quaternion.clone().invert());
+  const wrist = palm.position.clone().addScaledVector(dir, .035), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
+  const seg = (r0, r1, len, from, mat) => { const m = new T.Mesh(new T.CylinderGeometry(r1, r0, len, 18), mat); m.quaternion.copy(q); m.position.copy(wrist).addScaledVector(dir, from + len / 2); grip.add(m); };
+  seg(.040, .043, .07, -.01, glove);                                                   // glove cuff
+  seg(.047, .049, .06, .055, new T.MeshLambertMaterial({ color: 0xf2f2f2 }));          // wristband
+  const jersey = new T.MeshLambertMaterial({ color: 0x990000 }), gold = new T.MeshLambertMaterial({ color: 0xffcc00 });
+  seg(.064, .105, .80, .11, jersey);                                                    // sleeve
+  seg(.0755, .0775, .03, .30, gold); seg(.0785, .0805, .03, .35, gold);              // sleeve stripes
+}
+const holdBall = () => { halo.visible = false; grip.add(ball); ball.position.set(0, 0, 0); ball.rotation.set(0, 0, 0); ball.scale.setScalar(1); };
 holdBall();
 
 // Gold trail + confetti
@@ -1042,7 +1074,7 @@ window.C3 = {
   setQuality(low) { if (low === lowGfx) return; lowGfx = low; renderer.setPixelRatio(ratio()); resize(); },
   setCalm(v) { reduce = v; },
   setNight(v) { night = !!v; applyTime(); },
-  reset() { clearMulti(); fl = null; trail.visible = false; confetti.visible = false; hideMarks(); holdBall(); arm.visible = true; arm.rotation.set(0, 0, 0); arm.position.y = -0.42; camGoal.copy(camHome); lookGoal.set(0, 3, 45); callout.classList.remove('show'); if (reduce) { camera.position.copy(camHome); look.copy(lookGoal); } },
+  reset() { clearMulti(); fl = null; trail.visible = false; confetti.visible = false; hideMarks(); holdBall(); arm.visible = true; arm.rotation.set(0, 0, 0); arm.position.y = ARM_Y; camGoal.copy(camHome); lookGoal.set(0, 3, 45); callout.classList.remove('show'); if (reduce) { camera.position.copy(camHome); look.copy(lookGoal); } },
   // list: [{ name, a (answer or ''), y (yards), win, skin: { b, l } }]
   throwAll(list) {
     this.reset(); arm.visible = false;
@@ -1085,14 +1117,14 @@ const step = now => {
     if (!fl.released) {
       const k = reduce ? 1 : e / fl.wind;
       arm.rotation.x = k < .55 ? -(k / .55) * 1.1 : -1.1 + ((k - .55) / .45) * 1.9;
-      arm.position.y = -0.42 + (k < .55 ? (k / .55) * 0.18 : 0.18 - ((k - .55) / .45) * 0.12);
+      arm.position.y = ARM_Y + (k < .55 ? (k / .55) * 0.18 : 0.18 - ((k - .55) / .45) * 0.12);
       if (k >= 1) {
         fl.released = true; fl.t1 = now; window.Crowd?.flight(fl.dur / 1000, fl.inc ? 0 : fl.td ? 100 : fl.y); crowdLevel(fl.inc ? 0 : .35 * Math.min(fl.y, 100) / 100, fl.dur / 1000);
         ball.getWorldPosition(startW); scene.add(ball); ball.position.copy(startW); fl.start = startW.clone();
         shadow.visible = true; halo.visible = true; trail.visible = true; for (let i = 0; i < TR; i++) trailPos.set([startW.x, startW.y, startW.z], i * 3);
       }
     } else {
-      arm.rotation.x += (0 - arm.rotation.x) * Math.min(1, dt * 4); arm.position.y += (-0.42 - arm.position.y) * Math.min(1, dt * 4);
+      arm.rotation.x += (0 - arm.rotation.x) * Math.min(1, dt * 4); arm.position.y += (ARM_Y - arm.position.y) * Math.min(1, dt * 4);
       const u = Math.min(1, (now - fl.t1) / fl.dur);
       at(fl, u, tmp); prev.copy(ball.position); ball.position.copy(tmp);
       if (u < 1) {
@@ -1160,7 +1192,9 @@ const step = now => {
   camera.position.x -= dx; camera.position.y -= dy;
   requestAnimationFrame(step);
 };
-const resize = () => { const w = field.clientWidth, h = field.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1.3 ? 70 : 58; camera.setViewOffset(w, h, 0, Math.round(h * .18), w, h); camera.updateProjectionMatrix(); };
+const resize = () => { const w = field.clientWidth, h = field.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1.3 ? 70 : 58;
+  // Keep the throwing hand inside the frame on narrow screens.
+  arm.position.x = Math.min(0.3, 0.9 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * 0.5); camera.setViewOffset(w, h, 0, Math.round(h * .18), w, h); camera.updateProjectionMatrix(); };
 const fieldRO = new ResizeObserver(resize); fieldRO.observe(field); resize();
 requestAnimationFrame(step);
 } catch (e) { window.C3 = null; document.getElementById('field').classList.remove('three'); }
