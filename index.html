@@ -327,6 +327,25 @@ html.day .sheet h2{color:var(--ink);border-left-color:var(--card)}
 .pl .ico,.stand .ico,.req .ico{vertical-align:-.2em}
 .stand .rk .ico{color:var(--gold)}
 html.calm *{transition:none!important;animation:none!important}
+#loader{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#4a0c0c 0,#170507 72%);transition:opacity .55s ease,visibility .55s}
+#loader.done{opacity:0;visibility:hidden}
+.ld{text-align:center}
+.ldlogo{font:400 52px/1 "Alfa Slab One",Georgia,serif;color:var(--gold);text-shadow:0 4px 0 #5a0000,0 10px 30px rgba(0,0,0,.5);animation:ldpulse 1.6s ease-in-out infinite}
+@keyframes ldpulse{50%{transform:scale(1.04)}}
+.ldbar{width:min(280px,70vw);height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin:22px auto 12px}
+#ldfill{display:block;height:100%;width:4%;background:var(--gold);border-radius:999px;transition:width .3s ease}
+.ldtxt{font:700 14px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+.split{margin:4px auto 14px;max-width:420px;display:grid;gap:6px;text-align:left}
+.split .sh{font:700 14px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.8);margin-bottom:2px}
+.split p{margin:0;text-align:center;font-size:14px;color:rgba(255,255,255,.85)}
+.split .pb{color:#fff;grid-template-columns:minmax(0,15em) minmax(0,1fr) 3em}
+.split .pb .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.split .pb .t{background:rgba(255,255,255,.16)}
+.split .pb .t i{background:rgba(255,255,255,.8);transform-origin:left;animation:barin .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d) + .45s)}
+.split .pb.me .t i{background:var(--gold)}
+.split .pb.me .lbl,.split .pb.me .n{color:var(--gold);font-weight:800}
+.split .pb .n{font:800 16px/1 var(--cond);font-variant-numeric:tabular-nums;text-align:right}
+@keyframes barin{from{transform:scaleX(0)}}
 html.calm .sheet:target,html.calm .sheet:target>div,html.calm #game .big{animation:fadein .2s ease-out both!important}
 html.calm .sheet.closing,html.calm .sheet.closing>div{animation:fadeout .12s ease-in both!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}
@@ -336,6 +355,23 @@ html.calm .sheet.closing,html.calm .sheet.closing>div{animation:fadeout .12s eas
 </style>
 </head>
 <body>
+<div id="loader" role="status" aria-live="polite"><div class="ld"><div class="ldlogo">Trojillion</div><div class="ldbar"><i id="ldfill"></i></div><div class="ldtxt" id="ldtxt">Filling the Coliseum</div></div></div>
+<script>/* Loading screen: tracks the stadium, crowd and sky downloads; gives up after 15 s so the game is never stuck. */
+window.LD = (() => {
+  const el = document.getElementById('loader'), fill = document.getElementById('ldfill'), txt = document.getElementById('ldtxt');
+  const W = { glb: .7, crowd: .2, sky: .1 }, got = { glb: 0, crowd: 0, sky: 0 };
+  let over = false;
+  const done = () => { if (over) return; over = true; fill.style.width = '100%'; txt.textContent = 'Kickoff'; setTimeout(() => el.classList.add('done'), 280); setTimeout(() => el.remove(), 900); };
+  const set = (k, v) => {
+    if (over) return; got[k] = Math.max(got[k], v);
+    const p = Object.keys(W).reduce((t, x) => t + W[x] * got[x], 0);
+    fill.style.width = Math.round(p * 100) + '%';
+    txt.textContent = p < .45 ? 'Filling the Coliseum' : 'Lighting the torch';
+    if (p > .995) done();
+  };
+  setTimeout(done, 15000);
+  return { set, done };
+})();</script>
 <div class="field" id="field" aria-hidden="true">
   <div class="ez l">TROJANS</div><div class="ez r">FIGHT ON</div>
   <svg id="ball" viewBox="0 0 38 24"><ellipse cx="19" cy="12" rx="18" ry="11" fill="#8b4513" stroke="#3a1a05" stroke-width="1.5"/><path d="M11 12h16M14 9v6M17 9v6M20 9v6M23 9v6" stroke="#fff" stroke-width="1.6"/></svg>
@@ -766,13 +802,17 @@ flameCore.position.set(0, 39.6, 136); proc.add(flameCore);
 const crowdG = new T.Group(); scene.add(crowdG);
 const cheer = { sets: [], L: 0, tgt: 0, hold: 0 };
 const toSRGB = m => { if (m.color) m.color.convertLinearToSRGB(); if (m.emissive) m.emissive.convertLinearToSRGB(); if (m.metalness > .3) { m.metalness = .25; m.roughness = .5; } };
+T.DefaultLoadingManager.onProgress = url => { if (/crowd/.test(url)) LD.set('crowd', 1); if (/sky/.test(url)) LD.set('sky', 1); };
+T.DefaultLoadingManager.onError = url => { LD.set(/crowd/.test(url) ? 'crowd' : /sky/.test(url) ? 'sky' : 'glb', 1); };
+if (!T.GLTFLoader) LD.set('glb', 1);
 if (T.GLTFLoader) new T.GLTFLoader().load('stadium.glb', g => {
   g.scene.traverse(o => { if (o.isMesh) { [].concat(o.material).forEach(toSRGB); if (/^Flame/.test(o.name)) o.material = new T.MeshBasicMaterial({ color: o.name === 'Flame' ? 0xffa31a : 0xfff1a0, transparent: true, opacity: .95 }); } });
   const f1 = g.scene.getObjectByName('Flame'), f2 = g.scene.getObjectByName('FlameCore');
   if (f1) flame = f1; if (f2) flameCore = f2;
   ['SM_Field', 'SM_FieldLines', 'SM_FieldText'].forEach(n => { const o = g.scene.getObjectByName(n); if (o) o.visible = false; });
   scene.remove(proc); scene.add(g.scene);
-}, undefined, () => {});
+  LD.set('glb', 1);
+}, x => LD.set('glb', x.total ? .95 * x.loaded / x.total : .3), () => LD.set('glb', 1));
 new T.TextureLoader().load('sky.jpg', tex => {
   const sky = new T.Mesh(new T.SphereGeometry(450, 48, 24), new T.MeshBasicMaterial({ map: tex, side: T.BackSide, fog: false, depthWrite: false }));
   sky.rotation.y = Math.PI / 2; sky.renderOrder = -1; scene.add(sky); scene.background = null;
@@ -813,7 +853,7 @@ const waveMat = m => { m.onBeforeCompile = sh => {
   #endif`);
 }; return m; };
 // Fans: one billboard per seat on the bowl's treads, same tier layout as the Blender bowl.
-new T.TextureLoader().load('crowd.png', atlas => {
+new T.TextureLoader().load('crowd.webp', atlas => {
   const N = 34, GAP = 0.55, RX = 36, RZ = 78, CZ = 50, S = 1.7, rk = k => 1 + 0.55 * k / N, yk = k => 2.4 + 0.52 * k;
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const seats = [];
@@ -1219,7 +1259,7 @@ const resize = () => { const w = field.clientWidth, h = field.clientHeight; rend
   armX = arm.position.x = Math.min(0.3, 0.9 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * 0.5); camera.setViewOffset(w, h, 0, Math.round(h * .18), w, h); camera.updateProjectionMatrix(); };
 const fieldRO = new ResizeObserver(resize); fieldRO.observe(field); resize();
 requestAnimationFrame(step);
-} catch (e) { window.C3 = null; document.getElementById('field').classList.remove('three'); }
+} catch (e) { window.C3 = null; document.getElementById('field').classList.remove('three'); window.LD && LD.done(); }
 }
 </script>
 <script>
@@ -2126,6 +2166,16 @@ const nextX = () => {
   x.n++; x.on = true; x.phase = 'play'; x.ans = ''; x.y = 0;
   startClock(); persist(); render();
 };
+// What the stadium said: the most common answers to this prompt today, yours in gold.
+const splitHTML = (cat, mine, quiet) => {
+  const { m, n } = tally(cat.id);
+  if (!n) return quiet || !mine ? '' : `<div class="split"><p>You're the first Trojan to answer this today.</p></div>`;
+  const c = { ...m }; let N = n; if (mine) { c[mine] = (c[mine] || 0) + 1; N++; }
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  if (mine && !top.some(([x]) => x === mine)) top.push([mine, c[mine]]);
+  return `<div class="split"><div class="sh">What the stadium said · ${N} ${N === 1 ? 'answer' : 'answers'}</div>` +
+    top.map(([x, k], i) => `<div class="pb ${x === mine ? 'me' : ''}" style="--d:${i * 90}ms"><span class="lbl">${esc(x)}</span><span class="t"><i style="width:${Math.round(100 * k / N)}%"></i></span><span class="n">${Math.round(100 * k / N)}%</span></div>`).join('') + '</div>';
+};
 // A short comment on each answer, based on how many players (plus typical answers) picked it.
 const remark = (cat, name, y) => {
   if (!name) return ['The play clock beat you. The crowd is still waiting for that throw.', 'Delay of game. Five-yard penalty and an awkward silence.'][S.i % 2];
@@ -2202,13 +2252,13 @@ const render = () => {
     const why = !a ? 'Time ran out' : y >= 100 ? 'Nobody else said it' : y >= 70 ? 'Deep cut' : y >= 35 ? 'Solid gain' : 'Lots of people said that';
     if (X) {
       g.innerHTML = `<div class="meta"><span>Bonus ${S.x.n}</span><span>+${S.x.tot} bonus yds</span><span></span></div>
-        <div class="reveal"><div class="big">+${y}</div><div class="ans">${a ? esc(a) : 'No answer'}</div><div class="why">${why}</div><div class="quip" role="status">${remark(cat, a, y)}</div>
+        <div class="reveal"><div class="big">+${y}</div><div class="ans">${a ? esc(a) : 'No answer'}</div><div class="why">${why}</div><div class="quip" role="status">${remark(cat, a, y)}</div>${splitHTML(cat, a, true)}
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn gold" id="next">Keep playing</button><button class="btn ghost" id="stopx">Done</button></div></div>`;
       $('next').onclick = nextX;
       $('stopx').onclick = () => { S.x.on = false; persist(); render(); };
     } else {
     g.innerHTML = `<div class="meta"><span>${S.i + 1}/7</span>${dots}<span></span></div>
-      <div class="reveal"><div class="big">+${y}</div><div class="ans">${a ? esc(a) : 'No answer'}</div><div class="why">${why}</div><div class="quip" role="status">${remark(cat, a, y)}</div>
+      <div class="reveal"><div class="big">+${y}</div><div class="ans">${a ? esc(a) : 'No answer'}</div><div class="why">${why}</div><div class="quip" role="status">${remark(cat, a, y)}</div>${splitHTML(cat, a)}
       <button class="btn gold" id="next">${S.i === 6 ? 'See final score' : 'Next prompt'}</button></div>`;
     $('next').onclick = () => { Crowd.init(); S.i++; if (S.i >= 7) { S.phase = 'done'; S.newSkins = PAST() ? [] : bumpStreak(); renderLocker(); } else { S.phase = 'play'; startClock(); } persist(); render(); };
     }
@@ -2338,16 +2388,23 @@ const fetchOthers = async () => {
 let lbSeq = 0;
 const renderLeaders = async () => {
   const L = $('lb'), seq = ++lbSeq; if (!L) return;
-  const sum = a => (a || []).reduce((t, y) => t + (+y || 0), 0);
-  const rows = others.filter(p => p.a && p.a.some(Boolean)).map(p => ({ id: p.id, nm: (p.n || '').slice(0, 20), yds: sum(p.y), n: p.a.filter(Boolean).length, td: (p.y || []).filter(y => y >= 100).length }));
-  if (S.yds.length && !PAST()) rows.push({ id: uid || 'me', me: true, yds: total(), n: S.yds.length, td: S.yds.filter(y => y >= 100).length });
+  // Every score here is rebuilt from the answers against everyone's picks for the day. The yards a browser
+  // saved are ignored, so editing them changes nothing; an answer only counts if it is in today's prompt's list.
+  const field = others.filter(p => p.a && p.a.some(Boolean)).map(p => ({ id: p.id, nm: (p.n || '').slice(0, 20), c: p.c || [], a: p.a }));
+  if (S.yds.length && !PAST()) field.push({ id: uid || 'me', me: true, c: TODAY.map(c => c.id), a: TODAY.map((_, k) => S.ans[k] || '') });
+  const ok = (p, k) => { const cat = TODAY[k], a = p.a[k]; return a && p.c[k] === cat.id && cat.items.find(x => x.name === a); };
+  const counts = TODAY.map((cat, k) => { const m = {}; let n = 0; field.forEach(p => { if (ok(p, k)) { n++; m[p.a[k]] = (m[p.a[k]] || 0) + 1; } }); return { m, n }; });
+  const rows = field.map(p => {
+    const ys = TODAY.map((cat, k) => { const it = ok(p, k); if (!it) return 0; const { m, n } = counts[k]; return Math.max(1, Math.round(100 * (1 - ((m[p.a[k]] - 1) + it.w) / ((n - 1) + cat.W)) ** 4)); });
+    return { ...p, yds: ys.reduce((t, y) => t + y, 0), n: p.me ? S.yds.length : p.a.filter(Boolean).length, td: ys.filter(y => y >= 100).length };
+  });
   rows.sort((a, b) => b.yds - a.yds || b.n - a.n);
   if (!rows.length) { L.innerHTML = ''; $('lblede').textContent = PAST() ? `Nobody played ${niceDay(DAY)} on the day.` : db ? 'No throws yet today. Be the first on the board.' : 'Play a game to get on the board.'; return; }
   let names = {};
   if (usr) { try { names = await usr.profiles(rows.filter(r => !r.me).map(r => r.id)) || {}; } catch (e) {} }
   if (seq !== lbSeq) return;
   const players = rows.length;
-  $('lblede').textContent = PAST() ? `${players} ${players === 1 ? 'player' : 'players'} on ${niceDay(DAY)}` : db ? `${players} ${players === 1 ? 'player' : 'players'} today` : 'Only your score is shown here. Others appear when the game is opened in Claude.';
+  $('lblede').textContent = PAST() ? `${players} ${players === 1 ? 'player' : 'players'} on ${niceDay(DAY)}` : db ? `${players} ${players === 1 ? 'player' : 'players'} today · scores update as more people play` : 'Only your score is shown here. Others appear when the game is opened in Claude.';
   const mine = rows.findIndex(r => r.me), TOP = 10;
   const li = (r, i) => `<li class="${r.me ? 'me' : ''}"><span class="rk">${i + 1}</span><div><div class="nm"></div><div class="sub">${r.n < 7 ? `${r.n}/7 thrown` : 'Final'}${r.td ? ` · ${r.td} TD` : ''}</div></div><span class="yd">${r.yds}</span></li>`;
   const shown = rows.slice(0, TOP).map((r, i) => [r, i]);
