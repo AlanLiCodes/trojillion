@@ -362,6 +362,11 @@ html.day .dock .reveal .ans{color:#fff}
 @media(max-width:600px){.menu .ponly{display:flex}.menu .ponly+.ponly~a:not(.ponly):first-of-type{border-top:1px solid var(--line)}}
 .menu .ponly .mcount{margin-left:auto;font:800 16px/1 var(--cond);color:#ff9d2e}
 .sb-clock.idle{background:linear-gradient(180deg,var(--bar2),var(--bar));color:#fff}.sb-clock.idle small{color:#b8b2cc}
+.fixed{font:600 14px/1.3 Inter,sans-serif;color:#ffd9cf;margin:4px 0 2px}
+.nextgame{margin-top:14px;font:700 16px/1.2 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:#ffd9cf}
+.nextgame b{font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:.04em;margin-left:4px}
+.dock .dl{margin-left:0;text-decoration:none;display:inline-grid;place-items:center}
+.sharetxt{display:block;width:100%;margin:12px 0 0;padding:10px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.25);color:#fff;font:600 15px/1.4 Inter,sans-serif;resize:none}
 html.calm *{transition:none!important;animation:none!important}
 .priv h3{font:800 18px/1.1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin:18px 0 6px}
 .priv h3:first-child{margin-top:4px}
@@ -2137,12 +2142,36 @@ function norm(s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
 const match = (cat, raw) => {
   const n = norm(raw); if (n.length < 2) return null;
-  return cat.items.find(x => x.keys.includes(n)) || (n.length >= 6 && cat.items.find(x => x.keys.some(k => k.length >= 6 && lev(k, n) <= 1))) || null;
+  const exact = cat.items.find(x => x.keys.includes(n)); if (exact) return exact;
+  const one = list => list.length === 1 ? list[0] : null;
+  // plurals: "lyons" -> lyon, "maths" -> math
+  const plural = one(cat.items.filter(x => x.keys.some(k => k.length >= 3 && (n === k + 's' || n === k + 'es' || k === n + 's'))));
+  if (plural) return plural;
+  // two neighbouring letters swapped counts as one typo ("dohney", "nuero")
+  const swap = (a, b) => { if (a.length !== b.length) return false; const d = []; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d.push(i); return d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]]; };
+  const tol = k => k.length >= 8 && n.length >= 8 ? 2 : k.length >= 5 && n.length >= 5 ? 1 : 0;
+  const close = one(cat.items.filter(x => x.keys.some(k => { const t = tol(k); return (t && lev(k, n) <= t) || (k.length >= 4 && swap(k, n)); })));
+  if (close) return close;
+  if (n.length >= 4 && !['center', 'library', 'hall', 'science', 'school', 'student', 'great', 'south', 'north'].includes(n)) {
+    const starts = one(cat.items.filter(x => x.keys.some(k => k.length > n.length && k.startsWith(n))));
+    if (starts) return starts;
+  }
+  const ws = words(raw);
+  // Generic words never stand in for a full answer ("center" is not Galen Center).
+  const GENERIC = ['center', 'centre', 'library', 'hall', 'building', 'school', 'park', 'parkway', 'field', 'house', 'street', 'auditorium', 'college', 'science', 'sciences', 'studies', 'campus', 'university', 'trojan', 'trojans', 'program', 'club', 'office', 'museum', 'theater', 'theatre', 'stadium', 'plaza', 'village', 'institute', 'memorial', 'student', 'students', 'great', 'green', 'south', 'north', 'west', 'east', 'american', 'national', 'california', 'angeles'];
+  if (n.length >= 4 && GENERIC.includes(n)) return null;
+  if (ws.length === 1 && ws[0].length >= 5) {
+    const w = ws[0], hit = one(cat.items.filter(x => [x.name, ...x.keys].some(k => words(k).some(v => v === w || (w.length >= 6 && lev(v, w) <= 1)))));
+    if (hit) return hit;
+  }
+  return null;
 };
+// Set when an answer was counted by a forgiving match, so the result card can say what it was counted as.
+let fixNote = null;
 
 // "Did you mean...?" Ranks list answers by how close they are to what was typed:
 // shared start, one inside the other, a matching word, or a small spelling difference.
-const words = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !['the', 'and', 'of'].includes(w));
+function words(s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !['the', 'and', 'of'].includes(w)); }
 const suggest = (cat, raw) => {
   const n = norm(raw), ws = words(raw); if (n.length < 2) return [];
   return cat.items.map(it => {
@@ -2407,6 +2436,7 @@ const render = () => {
       Crowd.init();
       e.preventDefault();
       const hit = match(cat, inp.value);
+      fixNote = hit && !hit.keys.includes(norm(inp.value)) ? { typed: inp.value.trim(), name: hit.name, at: S.i + (inX() ? 'x' + S.x.n : '') } : null;
       if (!hit) {
         const said = inp.value.trim(), opts = said ? suggest(cat, said) : [];
         $('msg').textContent = !said ? 'Type an answer first.' : opts.length ? `"${said}" isn't on our list. Did you mean:` : `"${said}" isn't on our list. Try another.`;
@@ -2435,13 +2465,13 @@ const render = () => {
     const why = !a ? 'Time ran out' : y >= 100 ? 'Nobody else said it' : y >= 70 ? 'Deep cut' : y >= 35 ? 'Solid gain' : 'A popular pick';
     if (X) {
       g.innerHTML = `<div class="meta"><span>Bonus ${S.x.n}</span><span>+${S.x.tot} bonus yds</span><span></span></div>
-        <div class="reveal"><div class="big">+${y}</div><div class="ans">${a ? esc(a) : 'No answer'}</div><div class="why">${why}</div><div class="quip" role="status">${remark(cat, a, y)}</div>${splitHTML(cat, a, true)}
+        <div class="reveal"><div class="big">+${y}</div><div class="ans">${a ? esc(a) : 'No answer'}</div>${fixNote && fixNote.name === a && fixNote.at === S.i + (X ? 'x' + S.x.n : '') ? `<div class="fixed">You typed “${esc(fixNote.typed)}”. Counted as ${esc(a)}.</div>` : ''}<div class="why">${why}</div><div class="quip" role="status">${remark(cat, a, y)}</div>${splitHTML(cat, a, true)}
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn gold" id="next">Keep playing</button><button class="btn ghost" id="stopx">Done</button></div></div>`;
       $('next').onclick = nextX;
       $('stopx').onclick = () => { S.x.on = false; persist(); render(); };
     } else {
     g.innerHTML = `<div class="meta"><span>${S.i + 1}/7</span>${dots}<span></span></div>
-      <div class="reveal"><div class="big">+${y}</div><div class="ans">${a ? esc(a) : 'No answer'}</div><div class="why">${why}</div><div class="quip" role="status">${remark(cat, a, y)}</div>${splitHTML(cat, a)}
+      <div class="reveal"><div class="big">+${y}</div><div class="ans">${a ? esc(a) : 'No answer'}</div>${fixNote && fixNote.name === a && fixNote.at === S.i + (X ? 'x' + S.x.n : '') ? `<div class="fixed">You typed “${esc(fixNote.typed)}”. Counted as ${esc(a)}.</div>` : ''}<div class="why">${why}</div><div class="quip" role="status">${remark(cat, a, y)}</div>${splitHTML(cat, a)}
       <button class="btn gold" id="next">${S.i === 6 ? 'See final score' : 'Next prompt'}</button></div>`;
     $('next').onclick = () => { Crowd.init(); S.i++; if (S.i >= 7) { S.phase = 'done'; S.newSkins = PAST() ? [] : bumpStreak(); renderLocker(); } else { S.phase = 'play'; startClock(); } persist(); render(); };
     }
@@ -2453,17 +2483,15 @@ const render = () => {
       <div class="reveal"><div class="big">${total()} yds</div><div class="why" style="margin-top:6px">${tds} TD · ${verdict()}${PAST() ? ' · practice' : ` · ${ICO('flame', 15)} ${curStreak()}-day streak`}</div>
       ${(S.newSkins || []).filter(id => id !== 'classic').map(id => skinById(id)).map(k => `<div class="unlock">${ballSVG(k)}<div><b>New football unlocked: ${k.name}</b><br><span class="why" style="margin:0">${k.days}-day streak</span></div><button class="btn gold" data-wear="${k.id}" style="min-height:40px">${SKIN === k.id ? 'Equipped' : 'Equip'}</button></div>`).join('')}
       ${(() => { const nx = SKINS.find(k => k.days > ST.best); return nx && !(S.newSkins || []).length ? `<div class="why" style="margin:-4px 0 12px">Next football: ${nx.name} at a ${nx.days}-day streak</div>` : ''; })()}
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn gold" id="more">Keep playing</button><button class="btn ghost" id="copy">Copy result</button><a class="btn ghost" href="#board" style="display:inline-grid;place-items:center;text-decoration:none">Board</a></div>
-      ${PAST() ? '<button class="btn ghost" data-today style="margin-top:10px">Back to today</button>' : ''}
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn gold" id="more">Keep playing</button><button class="btn ghost" id="copy">Share result</button><a class="btn ghost" href="#board" style="display:inline-grid;place-items:center;text-decoration:none">Board</a></div>
+      ${PAST() ? '<button class="btn ghost" data-today style="margin-top:10px">Back to today</button>' : '<div class="nextgame" id="nextgame" aria-live="off"></div>'}
       ${S.x && S.x.n ? `<div class="why" style="margin-top:10px">Bonus: +${S.x.tot} yds over ${S.x.n} ${S.x.n === 1 ? 'throw' : 'throws'} (not counted in your daily score)</div>` : ''}
 </div>`;
     $('more').onclick = nextX;
     g.querySelectorAll('[data-today]').forEach(b => b.onclick = () => loadDay(REAL));
     g.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { SKIN = b.dataset.wear; saveST(); wearSkin(); renderLocker(); render(); });
-    $('copy').onclick = async () => {
-      const grid = S.yds.map(y => y >= 100 ? '🏈' : y >= 70 ? '🟨' : y >= 35 ? '🟥' : '⬜').join('');
-      try { await navigator.clipboard.writeText(`Trojillion #${GAMENO}\n${total()} yards ${grid}\nFight On!`); $('copy').textContent = 'Copied'; } catch (e) { $('copy').textContent = 'Copy blocked'; }
-    };
+    $('copy').onclick = () => shareResult($('copy'));
+    tickNext();
   }
   // Tommy reacts once per moment (re-renders for other reasons don't repeat it).
   const tag = DAY + ':' + S.i + (X ? 'x' + S.x.n : '');
@@ -2515,6 +2543,78 @@ addEventListener('keydown', e => {
   if (t && t.id === 'startname') return; // the form handles its own Enter
   e.preventDefault(); $('startf').requestSubmit();
 });
+// ---- Share: a picture of today's seven throws (no answers, so it spoils nothing) plus a short text version ----
+const SHARE_URL = 'https://alanlicodes.github.io/trojillion/';
+const shareText = () => {
+  const grid = S.yds.map(y => y >= 100 ? '🏈' : y >= 70 ? '🟨' : y >= 35 ? '🟥' : '⬜').join('');
+  const tds = S.yds.filter(y => y >= 100).length;
+  return `Trojillion #${GAMENO} · ${total()} yds${tds ? ` · ${tds} TD` : ''}\n${grid}\n${SHARE_URL}`;
+};
+const drawShare = () => {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1080; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, 1080); bg.addColorStop(0, '#16224d'); bg.addColorStop(1, '#0a0f24'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1080);
+  // field strip behind the bars
+  g.fillStyle = '#1b6230'; g.fillRect(70, 330, 940, 560);
+  for (let i = 0; i <= 10; i++) { g.fillStyle = i % 5 ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.45)'; g.fillRect(170 + i * 80, 330, i % 5 ? 2 : 4, 560); }
+  g.fillStyle = '#990000'; g.fillRect(70, 330, 100, 560);
+  g.save(); g.translate(120, 610); g.rotate(-Math.PI / 2); g.font = '800 44px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffcc00'; g.fillText('TROJANS', 0, 0); g.restore();
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  g.font = '400 92px "Alfa Slab One", Georgia, serif'; g.fillStyle = '#5a0000'; g.fillText('Trojillion', 74, 150); g.fillStyle = '#ffcc00'; g.fillText('Trojillion', 70, 142);
+  g.font = '800 40px "Barlow Condensed", sans-serif'; g.fillStyle = '#e6c9b8'; g.fillText(`GAME #${GAMENO} · ${niceDay(DAY).toUpperCase()}`, 72, 205);
+  g.textAlign = 'right'; g.font = '800 150px "Barlow Condensed", sans-serif'; g.fillStyle = '#ffcc00'; g.fillText(String(total()), 1010, 175);
+  g.font = '800 40px "Barlow Condensed", sans-serif'; g.fillStyle = '#ffffff'; g.fillText('YARDS', 1010, 222);
+  const tds = S.yds.filter(y => y >= 100).length;
+  g.textAlign = 'left'; g.font = '700 34px "Barlow Condensed", sans-serif'; g.fillStyle = '#ffffff';
+  g.fillText(`${tds} TD · ${verdict().toUpperCase()}`, 72, 290);
+  S.yds.forEach((y, i) => {
+    const top = 352 + i * 76, w = 800 * Math.min(y, 100) / 100;
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(170, top, 800, 50);
+    g.fillStyle = y >= 100 ? '#ffcc00' : y >= 70 ? '#ffd84d' : y >= 35 ? '#d23a2a' : '#e8e2d6'; g.fillRect(170, top, Math.max(w, 6), 50);
+    g.font = '800 38px "Barlow Condensed", sans-serif'; g.textBaseline = 'middle';
+    const lbl = y >= 100 ? 'TD' : String(y), inside = w > 120;
+    g.fillStyle = inside ? '#2a0606' : '#ffffff'; g.textAlign = inside ? 'right' : 'left'; g.fillText(lbl, inside ? 170 + w - 14 : 170 + w + 14, top + 27);
+    g.textBaseline = 'alphabetic';
+  });
+  g.textAlign = 'left'; g.font = '800 44px "Barlow Condensed", sans-serif'; g.fillStyle = '#ffffff'; g.fillText('NAME WHAT NOBODY ELSE WILL.', 72, 970);
+  g.font = '600 32px Inter, sans-serif'; g.fillStyle = '#ffcc00'; g.fillText(SHARE_URL.replace('https://', '').replace(/\/$/, ''), 72, 1025);
+  return c;
+};
+const shareResult = async btn => {
+  const text = shareText(), done = t => { btn.textContent = t; setTimeout(() => { btn.textContent = 'Share result'; }, 2200); };
+  try {
+    const blob = await new Promise(r => drawShare().toBlob(r, 'image/png'));
+    const file = blob && new File([blob], `trojillion-${GAMENO}.png`, { type: 'image/png' });
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return done('Shared'); }
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ text }); return done('Shared'); }
+    // Copy the text (modern way, then the older one); if both are blocked, show it to copy by hand.
+    let copied = false;
+    try { await navigator.clipboard.writeText(text); copied = true; } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+      try { copied = document.execCommand('copy'); } catch (e2) {} ta.remove();
+    }
+    const box = btn.closest('.reveal');
+    if (blob && !box.querySelector('.dl')) { // also offer the picture
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `trojillion-${GAMENO}.png`; a.className = 'btn ghost dl'; a.textContent = 'Download picture';
+      btn.parentNode.appendChild(a);
+    }
+    if (copied) return done('Copied: paste it anywhere');
+    if (!box.querySelector('.sharetxt')) { const t = document.createElement('textarea'); t.className = 'sharetxt'; t.readOnly = true; t.rows = 3; t.value = text; t.setAttribute('aria-label', 'Your result, ready to copy'); btn.parentNode.after(t); t.focus(); t.select(); }
+    done('Copy the text below');
+  } catch (e) { if (e && e.name === 'AbortError') return; done('Try again'); }
+};
+// ---- Countdown to the next daily game (midnight Pacific) ----
+let nextH = null;
+const tickNext = () => {
+  clearInterval(nextH); const el = $('nextgame'); if (!el) return;
+  const t = () => {
+    const box = $('nextgame'); if (!box) return clearInterval(nextH);
+    const la = laNow(), next = new Date(la.getFullYear(), la.getMonth(), la.getDate() + 1), ms = next - la;
+    if (ms <= 1000) { clearInterval(nextH); box.innerHTML = '<button class="btn gold" onclick="location.reload()">Play the new game</button>'; return; }
+    const h = Math.floor(ms / 3.6e6), m = Math.floor(ms / 6e4) % 60, sec = Math.floor(ms / 1000) % 60;
+    box.innerHTML = `Next game in <b>${h}:${pad(m)}:${pad(sec)}</b>`;
+  };
+  t(); nextH = setInterval(t, 1000);
+};
 const verdict = () => { const t = total(); return t >= 600 ? 'Heisman-level rarity' : t >= 450 ? 'All-American' : t >= 300 ? 'Starter' : t >= 150 ? 'Walk-on' : 'Redshirt year'; };
 
 const lockIn = (name, y) => {
