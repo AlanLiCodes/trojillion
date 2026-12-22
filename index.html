@@ -109,6 +109,7 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
 .streak{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px}.streak b{font-family:"Alfa Slab One",serif;font-size:30px;color:var(--gold);display:block;line-height:1}
 .unlock{margin:8px auto 12px;padding:10px 14px;border-radius:12px;background:rgba(255,204,0,.14);border:1.5px solid var(--gold);display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
 .unlock svg{width:60px;height:38px}
+.nameform{display:flex;gap:8px;margin:0 0 12px}.nameform input{min-height:44px}.nameform .btn{min-height:44px}
 .lb li.gap{background:none;border:0;padding:0;display:block;text-align:center;color:var(--mute)}
 @media(max-width:480px){form{flex-direction:column}.big{font-size:42px}.logo{font-size:20px}.top .scorebug{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -145,8 +146,9 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
 <section class="sheet" id="leaders"><div>
   <h2>Leaderboard <a class="pill" href="#play">Close</a></h2>
   <p class="lede" id="lblede">Today's top throwers.</p>
+  <form id="nameform" class="nameform" hidden autocomplete="off"><input type="text" id="myname" maxlength="20" placeholder="Your name on the board" aria-label="Your name on the leaderboard"><button class="btn" type="submit">Save</button></form>
   <ol class="lb" id="lb"></ol>
-  <p class="note">Ranked by today's total yards. Bonus throws don't count. Names come from each player's Claude account.</p>
+  <p class="note" id="lbnote">Ranked by today's total yards. Bonus throws don't count. Names come from each player's Claude account.</p>
 </div></section>
 
 <section class="sheet" id="how"><div>
@@ -267,6 +269,42 @@ window.SKINS = [
 ];
 window.skinById = id => SKINS.find(k => k.id === id) || SKINS[0];
 }
+</script>
+<script>
+/* Hosted-site backend. Inside Claude the page uses Claude's shared database instead.
+   Fill in the Supabase project URL and its public (anon / publishable) key to turn on
+   the shared leaderboard and live answer rarity. Leave empty for a solo game. */
+window.TROJ_SUPA = { url: 'https://nxtyokvvkckcgwjvmovh.supabase.co', key: 'sb_publishable_QyP20TrsOXyoObiZY5cj3Q_23RPYPrq' };
+window.supaBackend = async () => {
+  const C = window.TROJ_SUPA;
+  if (!C || !C.url || !C.key) return [null, null];
+  if (!window.supabase) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
+  const sb = window.supabase.createClient(C.url, C.key);
+  let { data: { session } } = await sb.auth.getSession();
+  if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
+  const uid = session.user.id, names = {};
+  const myName = () => { try { return (localStorage.getItem('trojillion-name') || '').trim().slice(0, 20); } catch (e) { return ''; } };
+  // Same small surface the game uses with Claude's database.
+  const db = {
+    collection: () => ({ where: (_f, _op, day) => ({ get: async () => {
+      const { data, error } = await sb.from('plays').select('uid,day,cats,answers,yards,name').eq('day', day).limit(5000);
+      if (error) throw error;
+      data.forEach(r => { names[r.uid] = r.name || ''; });
+      return { docs: data.map(r => ({ id: r.uid, data: () => ({ day: r.day, c: r.cats || [], a: r.answers || [], y: r.yards || [] }) })) };
+    } }) }),
+    doc: path => ({
+      get: async () => ({ exists: false, data: () => null }),
+      set: async v => {
+        if (!path.startsWith('plays/')) return; // streaks stay in this browser on the hosted site
+        const { error } = await sb.from('plays').upsert({ uid, day: v.day, cats: v.c, answers: v.a, yards: v.y, name: myName() || null }, { onConflict: 'uid,day' });
+        if (error) throw error;
+      }
+    })
+  };
+  const user = { id: async () => uid, profiles: async ids => Object.fromEntries(ids.map(i => [i, { name: names[i] || '' }])) };
+  window.supaRename = async (name, day) => { const { error } = await sb.from('plays').update({ name: name || null }).eq('uid', uid).eq('day', day); if (error) throw error; };
+  return [db, user];
+};
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -887,8 +925,11 @@ const start = d => {
   wearSkin(); renderLocker();
   render();
   renderLeaders();
-  if (window.claude?.use) {
-    Promise.all([claude.use('db'), claude.use('user')]).then(async ([d1, u]) => {
+  const hosted = !window.claude?.use;
+  const backend = hosted ? (window.supaBackend ? window.supaBackend().catch(() => [null, null]) : null) : Promise.all([claude.use('db'), claude.use('user')]);
+  if (hosted && window.TROJ_SUPA?.url) setupName();
+  if (backend) {
+    backend.then(async ([d1, u]) => {
       db = d1;
       usr = u; try { uid = u ? await u.id() : null; } catch (e) { uid = null; }
       if (uid) { try { const snap = await db.doc(`data/users/${uid}/streak`).get(); if (snap.exists) { mergeST(snap.data()); wearSkin(); renderLocker(); } else if (ST.last) saveST(); } catch (e) {} }
@@ -898,6 +939,20 @@ const start = d => {
     });
   }
 };
+// Hosted site: players pick the name shown next to their score.
+function setupName() {
+  const f = $('nameform'), inp = $('myname'); f.hidden = false;
+  $('lbnote').textContent = 'Ranked by today\'s total yards. Bonus throws don\'t count. Your name is visible to everyone who plays.';
+  try { inp.value = localStorage.getItem('trojillion-name') || ''; } catch (e) {}
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const n = inp.value.trim().slice(0, 20);
+    try { localStorage.setItem('trojillion-name', n); } catch (e) {}
+    const b = f.querySelector('button'); b.textContent = 'Saved';
+    try { if (window.supaRename && S.ans.length) await window.supaRename(n, DAY); } catch (e) {}
+    await fetchOthers(); setTimeout(() => { b.textContent = 'Save'; }, 1500);
+  };
+}
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
