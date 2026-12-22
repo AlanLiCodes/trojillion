@@ -129,7 +129,40 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
 .cd:hover:not(:disabled){border-color:var(--gold)}
 .lb li.gap{background:none;border:0;padding:0;display:block;text-align:center;color:var(--mute)}
 @media(max-width:480px){form{flex-direction:column}.big{font-size:42px}.logo{font-size:20px}.top .scorebug{display:none}.career b{font-size:14px}.career span{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Motion thesis. Focal moment: the yardage result resolves out of blur and counts up like a scoreboard.
+   Continuity: panels rise over a backdrop that blurs the stadium, and sink away faster than they arrived.
+   Feedback: presses dip with a ripple; a miss shakes the answer box. Easing is expo-out, no bounce. */
+:root{--out:cubic-bezier(.16,1,.3,1);--in:cubic-bezier(.7,0,.84,0)}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes fadeout{from{opacity:1}to{opacity:0}}
+@keyframes veilin{from{background-color:rgba(10,4,12,0);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0)}to{background-color:rgba(10,4,12,.6);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}}
+@keyframes sheetin{from{opacity:0;transform:translateY(32px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes sheetout{from{opacity:1;transform:none}to{opacity:0;transform:translateY(18px) scale(.98)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes resolve{from{opacity:0;transform:scale(.82);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes ripple{from{transform:translate(-50%,-50%) scale(0);opacity:.35}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.sheet:target{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:veilin .3s var(--out) both}
+.sheet:target>div{animation:sheetin .42s var(--out) both}
+.sheet.closing{animation:fadeout .2s var(--in) both}
+.sheet.closing>div{animation:sheetout .2s var(--in) both}
+.lb li,.rows>.row,.locker>.sk,.calgrid>.cd,.steps li,.streak>div{animation:rise .36s var(--out) both;animation-delay:calc(var(--i,0) * 28ms + 90ms)}
+.pb .t i,.sk .bar i{transform-origin:left;animation:grow .7s var(--out) both .25s}
+#game>*{animation:rise .3s var(--out) both}
+#game>*:nth-child(2){animation-delay:.04s}#game>*:nth-child(3){animation-delay:.08s}#game>*:nth-child(n+4){animation-delay:.12s}
+#game .big{animation:resolve .65s var(--out) both .05s}
+#game .chip{animation:rise .25s var(--out) both}#game .chip:nth-child(2){animation-delay:.05s}#game .chip:nth-child(3){animation-delay:.1s}
+.shake{animation:shake .32s ease-in-out both!important}
+.btn,.pill,.chip,.cd,.sk button{position:relative;overflow:hidden;transition:transform .12s var(--out),filter .15s,border-color .15s,background-color .15s,box-shadow .2s;cursor:pointer}
+.btn:hover{filter:brightness(1.1);box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.btn.ghost:hover,.pill:hover{border-color:var(--gold)}
+.btn:active,.pill:active,.chip:active,.cd:active:not(:disabled),.sk button:active{transform:scale(.94);filter:brightness(.92);box-shadow:none;transition-duration:.05s}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;animation:ripple .5s var(--out) forwards}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}
+  /* Reduced motion keeps meaning, drops movement: panels and results fade, nothing slides or scales. */
+  .sheet:target,.sheet:target>div,#game .big{animation:fadein .2s ease-out both!important}
+  .sheet.closing,.sheet.closing>div{animation:fadeout .12s ease-in both!important}}
 </style>
 </head>
 <body>
@@ -1548,6 +1581,7 @@ const render = () => {
         $('msg').className = 'msg bad';
         $('sugg').innerHTML = opts.map((o, i) => `<button type="button" class="chip" data-i="${i}">${esc(o.name)}</button>`).join('');
         $('sugg').querySelectorAll('.chip').forEach(b => b.onclick = () => { const o = opts[+b.dataset.i]; lockIn(o.name, yardsFor(cat, o)); });
+        const ff = $('f'); ff.classList.remove('shake'); void ff.offsetWidth; ff.classList.add('shake');
         inp.select(); return;
       }
       lockIn(hit.name, yardsFor(cat, hit));
@@ -1760,6 +1794,44 @@ function setupName(hosted) {
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
+</script>
+<script>
+// Motion helpers: ripple on presses, closing animation for panels, cascade order for list rows, count-up scores.
+(() => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.btn,.pill,.chip,.cd,.sk button');
+    if (!b || b.disabled || calm.matches) return;
+    const r = b.getBoundingClientRect(), d = Math.hypot(r.width, r.height) * 2, s = document.createElement('span');
+    s.className = 'ripple'; s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left}px;top:${e.clientY - r.top}px`;
+    b.appendChild(s); setTimeout(() => s.remove(), 600);
+  });
+  // Close a panel: play the slide-out, then leave the hash. Close button, a click on the dim backdrop, or Escape.
+  const close = sh => {
+    if (!sh || sh.classList.contains('closing')) return;
+    sh.classList.add('closing');
+    setTimeout(() => { location.hash = '#play'; sh.classList.remove('closing'); }, calm.matches ? 120 : 190);
+  };
+  document.querySelectorAll('.sheet').forEach(sh => {
+    sh.addEventListener('click', e => {
+      if (e.target === sh) close(sh);
+      const a = e.target.closest('a[href="#play"]'); if (a) { e.preventDefault(); close(sh); }
+    });
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(document.querySelector('.sheet:target')); });
+  // Number list rows so they cascade in, whenever a list is (re)drawn.
+  const order = el => el.querySelectorAll('.lb li,.rows>.row,.locker>.sk,.calgrid>.cd,.steps li,.streak>div').forEach(c => c.style.setProperty('--i', Math.min([...c.parentNode.children].indexOf(c), 10)));
+  document.querySelectorAll('.sheet').forEach(sh => { order(sh); new MutationObserver(() => order(sh)).observe(sh, { childList: true, subtree: true }); });
+  // Count the yards up when a result appears.
+  const count = el => {
+    const m = el.textContent.match(/^(\+?)(\d+)( yds)?$/); if (!m || calm.matches) return;
+    const to = +m[2], t0 = performance.now(), dur = Math.min(1100, 450 + to * 2);
+    const step = t => { const k = Math.min(1, (t - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = m[1] + v + (m[3] || ''); if (k < 1) setTimeout(() => step(performance.now()), 16); };
+    el.textContent = m[1] + 0 + (m[3] || ''); step(t0);
+  };
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.querySelectorAll && n.querySelectorAll('.big').forEach(count))))
+    .observe(document.getElementById('game'), { childList: true });
+})();
 </script>
 </body>
 </html>
