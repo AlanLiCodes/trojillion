@@ -763,6 +763,17 @@ const applyTime = () => {
   glows.visible = night;
 };
 applyTime();
+// Crowd wave: every fan material lifts its fans as a band sweeps around the bowl (cheap: done in the vertex shader).
+const waveU = { uWave: { value: -99 }, uNow: { value: 0 } };
+const waveMat = m => { m.onBeforeCompile = sh => {
+  sh.uniforms.uWave = waveU.uWave; sh.uniforms.uNow = waveU.uNow;
+  sh.vertexShader = 'uniform float uWave;\nuniform float uNow;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  #ifdef USE_INSTANCING
+    vec3 ip = instanceMatrix[3].xyz; float an = atan(ip.x, ip.z - 50.0); if (an < 0.0) an += 6.2832;
+    float el = uNow - uWave, d = an - (0.35 + el * 1.7);
+    float lift = exp(-d * d * 5.0) * step(0.0, el) * step(el, 3.6); transformed.y += 2.4 * lift; transformed.xy *= 1.0 + 0.35 * lift;
+  #endif`);
+}; return m; };
 // Fans: one billboard per seat on the bowl's treads, same tier layout as the Blender bowl.
 new T.TextureLoader().load('crowd.png', atlas => {
   const N = 34, GAP = 0.55, RX = 36, RZ = 78, CZ = 50, S = 1.7, rk = k => 1 + 0.55 * k / N, yk = k => 2.4 + 0.52 * k;
@@ -794,7 +805,7 @@ new T.TextureLoader().load('crowd.png', atlas => {
       const t = atlas.clone(); t.needsUpdate = true;
       const col = v % 4, row = (v >= 4 ? 2 : 0) + pose;
       t.repeat.set(.25, .25); t.offset.set(col * .25, 1 - (row + 1) * .25);
-      const im = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ map: t, alphaTest: .5, side: T.DoubleSide }), Math.max(1, fans.length));
+      const im = new T.InstancedMesh(geo, waveMat(new T.MeshBasicMaterial({ map: t, alphaTest: .5, side: T.DoubleSide })), Math.max(1, fans.length));
       fans.forEach((f, i) => im.setMatrixAt(i, f.m)); im.instanceMatrix.needsUpdate = true; crowdG.add(im); return im;
     };
     const asc = list.slice().sort((a, b) => a.e - b.e), desc = asc.slice().reverse();
@@ -920,7 +931,75 @@ const camHome = new T.Vector3(1.5, 1.8, -1), camGoal = camHome.clone();
 let fl = null, look = new T.Vector3(0, 3, 45), lookGoal = look.clone(), cTime = 0;
 const show = (txt, ms) => { callout.textContent = txt; callout.classList.add('show'); clearTimeout(show.h); show.h = setTimeout(() => callout.classList.remove('show'), ms); };
 
+// ---- Stadium life: flags on the peristyle and the rim, two video boards, phone flashes at night ----
+const flags = [];
+const mkFlag = (x, y, z, ry, col, stripe, w = 4, h = 2.4, pole = 5) => {
+  const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+  const p = new T.Mesh(new T.CylinderGeometry(.09, .09, pole, 6), new T.MeshLambertMaterial({ color: 0xd8d2c4 })); p.position.y = pole / 2; g.add(p);
+  const geo = new T.PlaneGeometry(w, h, 14, 4); geo.translate(w / 2, 0, 0);
+  const tex = cvs(64, 32, (c, cw, ch) => { c.fillStyle = col; c.fillRect(0, 0, cw, ch); if (stripe) { c.fillStyle = stripe; c.fillRect(0, ch * .38, cw, ch * .24); } });
+  const f = new T.Mesh(geo, new T.MeshLambertMaterial({ map: tex, side: T.DoubleSide, emissive: 0x3a3a3a })); f.position.y = pole - h / 2; g.add(f);
+  flags.push({ geo, base: Float32Array.from(geo.attributes.position.array), ph: Math.random() * 6, w });
+};
+[-44, -24, 24, 44].forEach((x, i) => mkFlag(x, 30.5, 135.5, 0, i % 2 ? '#ffcc00' : '#990000', i % 2 ? '#990000' : '#ffcc00', 7, 4.2, 8));
+for (let i = 0; i < 12; i++) { // pennants along the top of both sides of the bowl
+  const side = i < 6 ? -1 : 1, k = i % 6, ph = side * (0.9 + k * 0.42), r = 1.6;
+  mkFlag(Math.sin(ph) * r * 36, 21, 50 + Math.cos(ph) * r * 78, Math.PI / 2 * -side, k % 2 ? '#ffcc00' : '#990000', null, 5, 3, 6);
+}
+const waveFlags = t => flags.forEach(F => { const a = F.geo.attributes.position, b = F.base;
+  for (let i = 0; i < a.count; i++) { const x = b[i * 3], u = x / F.w; a.array[i * 3 + 2] = Math.sin(x * 1.6 - t * 5 + F.ph) * .35 * u + Math.sin(b[i * 3 + 1] * 2 + t * 3) * .08 * u; }
+  a.needsUpdate = true; F.geo.computeVertexNormals(); });
+// Video boards above both ends of the colonnade: left shows the play, right is the scoreboard.
+const boards = [1, -1].map(sd => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const tex = new T.CanvasTexture(c); tex.anisotropy = 4;
+  const g = new T.Group(); g.position.set(sd * 37, 41, 137); g.scale.setScalar(1.35); g.lookAt(0, 8, 20); scene.add(g);
+  const frame = new T.Mesh(new T.BoxGeometry(23.4, 12.2, .8), new T.MeshLambertMaterial({ color: 0x1b1b22 })); g.add(frame);
+  const scr = new T.Mesh(new T.PlaneGeometry(22, 11), new T.MeshBasicMaterial({ map: tex, fog: false })); scr.position.z = .45; g.add(scr);
+  [-6, 6].forEach(x => { const l = new T.Mesh(new T.BoxGeometry(.6, 12, .6), new T.MeshLambertMaterial({ color: 0x55525c })); l.position.set(x, -12, -.5); g.add(l); });
+  return { c, tex, last: '' };
+});
+const leds = (() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(3, 0, 1, 4); g.fillRect(0, 3, 4, 1); return c; })();
+const wrap = (g, txt, maxW) => { const out = []; let line = ''; String(txt).split(/\s+/).forEach(w => { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); if (line) out.push(line); return out; };
+const drawBoard = (B, info, kind) => {
+  const key = JSON.stringify(info); if (key === B.last) return; B.last = key;
+  const g = B.c.getContext('2d'), W = 512, H = 256, cond = '"Barlow Condensed","Arial Narrow",sans-serif';
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#120a1c'); bg.addColorStop(1, '#05040a'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#990000'; g.fillRect(0, 0, W, 44); g.fillStyle = '#ffcc00'; g.fillRect(0, 44, W, 4);
+  g.font = '28px "Alfa Slab One",Georgia,serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#ffcc00'; g.fillText('TROJILLION', 16, 24);
+  g.textAlign = 'right'; g.font = `800 26px ${cond}`; g.fillStyle = '#fff'; g.fillText(String(info.tag || '').toUpperCase(), W - 16, 25);
+  g.textAlign = 'center';
+  if (kind === 'score') {
+    const cols = [['YDS', info.yds, '#ffcc00'], ['TD', info.td, '#fff'], ['CLOCK', info.clock, info.low ? '#ff4a3d' : '#ffcc00']].filter(c => c[1] !== null && c[1] !== undefined);
+    cols.forEach(([l, v, col], i) => { const x = W * (i + .5) / cols.length; g.fillStyle = '#9a93b5'; g.font = `700 24px ${cond}`; g.fillText(l, x, 86); g.fillStyle = col; g.font = `800 ${String(v).length > 4 ? 66 : 92}px ${cond}`; g.fillText(String(v), x, 165); });
+  } else if (info.big) {
+    g.fillStyle = '#ffcc00'; g.font = `800 104px ${cond}`; g.fillText(info.big, W / 2, 128);
+    g.fillStyle = '#fff'; g.font = `800 34px ${cond}`; g.fillText(String(info.text || '').toUpperCase().slice(0, 34), W / 2, 210);
+  } else {
+    g.font = `800 40px ${cond}`; const L = wrap(g, String(info.text || '').toUpperCase(), W - 40).slice(0, 4); g.fillStyle = '#fff';
+    L.forEach((ln, i) => g.fillText(ln, W / 2, 152 + (i - (L.length - 1) / 2) * 44));
+  }
+  g.fillStyle = g.createPattern(leds, 'repeat'); g.fillRect(0, 0, W, H);
+  B.tex.needsUpdate = true;
+};
+drawBoard(boards[0], { tag: 'Tonight', text: 'Name what nobody else will.' }); drawBoard(boards[1], { tag: 'Scoreboard', yds: 0, td: 0, clock: ':25' }, 'score');
+document.fonts?.ready.then(() => boards.forEach(B => { const k = B.last; B.last = ''; drawBoard(B, JSON.parse(k), B === boards[1] ? 'score' : ''); }));
+// Phone flashes and camera bulbs in the stands, only at night.
+const FN = 160, fPos = new Float32Array(FN * 3), fCol = new Float32Array(FN * 3), fLife = new Float32Array(FN);
+{ let sd = 23; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < FN; i++) { const k = R(), r = 1.05 + .5 * k, ph = .6 + R() * (2 * Math.PI - 1.2); fPos.set([Math.sin(ph) * r * 36, 3.4 + k * 17.5, 50 + Math.cos(ph) * r * 78], i * 3); } }
+const flashes = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(fPos, 3)).setAttribute('color', new T.BufferAttribute(fCol, 3)),
+  new T.PointsMaterial({ size: 2.6, map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+flashes.frustumCulled = false; scene.add(flashes);
+const flashStep = dt => {
+  flashes.visible = night; if (!night) return;
+  const rate = 3 + 20 * cheer.L;
+  for (let i = 0; i < FN; i++) { if (fLife[i] > 0) fLife[i] = Math.max(0, fLife[i] - dt * 3.2); else if (Math.random() < rate * dt / FN) fLife[i] = 1; const v = fLife[i] * fLife[i]; fCol[i * 3] = fCol[i * 3 + 1] = v; fCol[i * 3 + 2] = v * .92; }
+  flashes.geometry.attributes.color.needsUpdate = true;
+};
 window.C3 = {
+  wave() { if (!reduce) waveU.uWave.value = cTime; },
+  board(play, score) { if (play) drawBoard(boards[0], play); if (score) drawBoard(boards[1], score, 'score'); },
   setSkin(id) { applySkin(skinById(id)); },
   setQuality(low) { if (low === lowGfx) return; lowGfx = low; renderer.setPixelRatio(ratio()); resize(); },
   setCalm(v) { reduce = v; },
@@ -1033,8 +1112,14 @@ const step = now => {
   look.lerp(lookGoal, reduce ? 1 : Math.min(1, dt * 6));
   camera.position.lerp(camGoal, k);
   if (!fl) camera.position.y = 1.8 + Math.sin(cTime * 1.6) * 0.03;
-  camera.lookAt(look);
+  waveU.uNow.value = cTime;
+  if (!reduce) { waveFlags(cTime); flashStep(dt); } else flashes.visible = false;
+  // Idle drift: a slow handheld sway while you're reading the prompt, never during a throw.
+  const idle = !fl && !multi.balls.length && !reduce, dx = idle ? Math.sin(cTime * .21) * .45 : 0, dy = idle ? Math.sin(cTime * .33) * .12 : 0;
+  camera.position.x += dx; camera.position.y += dy;
+  camera.lookAt(look.x + (idle ? Math.sin(cTime * .17) * 1.6 : 0), look.y + (idle ? Math.sin(cTime * .27) * .5 : 0), look.z);
   renderer.render(scene, camera);
+  camera.position.x -= dx; camera.position.y -= dy;
   requestAnimationFrame(step);
 };
 const resize = () => { const w = field.clientWidth, h = field.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1.3 ? 70 : 58; camera.setViewOffset(w, h, 0, Math.round(h * .18), w, h); camera.updateProjectionMatrix(); };
@@ -1917,6 +2002,14 @@ const bug = () => {
   const ck = $('sbclock'), P = ph();
   if (S.phase === 'intro') ck.textContent = ':' + SECS; else if (P === 'done' || (S.phase === 'done' && !X)) ck.textContent = 'FINAL';
   if (P !== 'play') $('sbclk').classList.remove('low');
+  // Video boards: the left one mirrors the lower-third, the right one is the scoreboard.
+  const bcat = X ? ALL.find(c => c.id === S.x.cat) : TODAY[Math.min(S.i, 6)], ba = X ? S.x.ans : S.ans[S.i], by = X ? S.x.y : S.yds[S.i];
+  window.C3?.board?.(
+    S.phase === 'intro' ? { tag: 'Game #' + GAMENO, text: 'Name what nobody else will.' }
+      : P === 'play' ? { tag: $('sbq').textContent, text: bcat ? bcat.q : '' }
+      : P === 'reveal' ? { tag: $('sbq').textContent, big: '+' + (by || 0), text: ba || 'No answer' }
+      : { tag: 'Final', big: yds + ' YDS', text: td + ' TD' },
+    { tag: X ? 'Bonus' : 'Scoreboard', yds, td: X ? null : td, clock: $('sbclock').textContent, low: $('sbclk').classList.contains('low') });
   $('bug').setAttribute('aria-label', `${PAST() ? 'Archive ' + niceDay(DAY) : 'Game ' + GAMENO}: ${yds} ${X ? 'bonus ' : ''}yards${X ? '' : ', ' + td + ' touchdowns'}`);
 };
 
@@ -2005,7 +2098,7 @@ const render = () => {
       $('bar').style.width = (left / SECS / 10) + '%';
       $('bar').className = left < 6000 ? 'low' : '';
       $('secs').textContent = Math.ceil(left / 1000) + 's';
-      $('sbclock').textContent = ':' + String(Math.ceil(left / 1000)).padStart(2, '0'); $('sbclk').classList.toggle('low', left < 6000);
+      $('sbclock').textContent = ':' + String(Math.ceil(left / 1000)).padStart(2, '0'); $('sbclk').classList.toggle('low', left < 6000); bug();
       if (!left) lockIn('', 0);
     };
     timerH = setInterval(t, 100); t();
@@ -2101,11 +2194,11 @@ const lockIn = (name, y) => {
   if (ph() !== 'play') return;
   clearInterval(timerH);
   if (inX()) {
-    if (name) addCareer(y);
+    if (name) { addCareer(y); window.C3?.wave?.(); }
     const x = S.x; x.ans = name; x.y = y; x.tot += y; x.best = Math.max(x.best, y); x.phase = 'reveal';
     persist(); render(); return;
   }
-  if (name) addCareer(y);
+  if (name) { addCareer(y); window.C3?.wave?.(); }
   S.ans[S.i] = name; S.yds[S.i] = y; S.phase = 'reveal'; persist(); render(); save(); renderLeaders();
 };
 
