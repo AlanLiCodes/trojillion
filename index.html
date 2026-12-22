@@ -347,6 +347,7 @@ html.day .sheet h2{color:var(--ink);border-left-color:var(--card)}
 .quip::before{display:none!important}
 .quip b{color:var(--gold)!important}
 html.day .quip{color:#fff!important}
+html.day .dock .reveal .ans{color:#fff}
 @media(max-width:1020px){.tommy{bottom:calc(var(--dockh,220px) + 48px)}}
 @media(max-width:600px){.tommy{width:76px}
   .dock{transition:transform .5s var(--out)}
@@ -831,9 +832,9 @@ const grain = (() => { const c = document.createElement('canvas'); c.width = c.h
   for (let i = 0; i < d.data.length; i += 4) { const v = r(); d.data[i] = v < .5 ? 0 : 255; d.data[i + 1] = v < .5 ? 20 : 255; d.data[i + 2] = 0; d.data[i + 3] = (Math.abs(v - .5) * 2) ** 3 * 46; } g.putImageData(d, 0, 0); return c; })();
 const drawField = (g, w, h) => {
   const X = x => (x + FW / 2) * FP, Y = z => (z + 10 + MZ) * FP, x0 = X(-W / 2), x1 = X(W / 2), fw = x1 - x0;
-  g.fillStyle = '#1c6431'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#154a26'; g.fillRect(0, 0, w, h);
   // Mowing: 5-yard bands down the field, with a faint cross-cut every ninth of the width.
-  for (let z = 0; z < 100; z += 5) { g.fillStyle = (z / 5) % 2 ? '#2f8f49' : '#26803d'; g.fillRect(x0, Y(z), fw, 5 * FP); }
+  for (let z = 0; z < 100; z += 5) { g.fillStyle = (z / 5) % 2 ? '#257a3d' : '#1b6230'; g.fillRect(x0, Y(z), fw, 5 * FP); }
   for (let i = 0; i < 9; i++) if (i % 2) { g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(x0 + fw * i / 9, Y(0), fw / 9, 100 * FP); }
   // End zones: cardinal with darker diagonal pinstripes and a gold inner border.
   [[-10, 0], [100, 110]].forEach(([za, zb]) => {
@@ -844,6 +845,13 @@ const drawField = (g, w, h) => {
     g.restore();
   });
   g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, w, h);
+  // Light falloff: the middle of the field is brightest, the sidelines and the far ends sink into shadow.
+  const sx = g.createLinearGradient(0, 0, w, 0);
+  sx.addColorStop(0, 'rgba(0,10,0,.42)'); sx.addColorStop(.3, 'rgba(0,10,0,0)'); sx.addColorStop(.7, 'rgba(0,10,0,0)'); sx.addColorStop(1, 'rgba(0,10,0,.42)');
+  g.fillStyle = sx; g.fillRect(0, 0, w, h);
+  const sz = g.createLinearGradient(0, 0, 0, h);
+  sz.addColorStop(0, 'rgba(0,10,0,.3)'); sz.addColorStop(.18, 'rgba(0,10,0,0)'); sz.addColorStop(.82, 'rgba(0,10,0,0)'); sz.addColorStop(1, 'rgba(0,10,0,.3)');
+  g.fillStyle = sz; g.fillRect(0, 0, w, h);
   // Sideline team areas: cardinal boxes between the 30s, with the name running along them.
   [-1, 1].forEach(sd => {
     const bx = sd < 0 ? X(-W / 2 - 5.6) : X(W / 2 + 1.6), by = Y(30), bw = 4 * FP, bh = 40 * FP;
@@ -878,7 +886,7 @@ const drawField = (g, w, h) => {
 };
 const fieldTex = cvs(Math.round(FW * FP), FL * FP, drawField);
 document.fonts?.ready.then(() => { const c = fieldTex.image, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); drawField(g, c.width, c.height); fieldTex.needsUpdate = true; });
-const turf = new T.Mesh(new T.PlaneGeometry(FW, FL), new T.MeshLambertMaterial({ map: fieldTex }));
+const turf = new T.Mesh(new T.PlaneGeometry(FW, FL), new T.MeshLambertMaterial({ map: fieldTex, color: 0xc4d4c4 }) /* tones the turf down under the bright lights */);
 turf.rotation.x = -Math.PI / 2; turf.position.set(0, 0.012, 50); scene.add(turf);
 // Gold goalposts on both end lines, orange pylons at the end zone corners, and benches on the sidelines.
 const goldM = new T.MeshLambertMaterial({ color: 0xffcc00 }), padM = new T.MeshLambertMaterial({ color: 0x990000 }), pyM = new T.MeshLambertMaterial({ color: 0xff6a13 });
@@ -998,18 +1006,23 @@ new T.TextureLoader().load('crowd.webp', atlas => {
       if (rnd() < .12) continue;
       const ph = GAP + (2 * Math.PI - 2 * GAP) * (i + .5) / n;
       if (i % 18 === 0) continue; // aisles
-      seats.push([r * Math.sin(ph) * RX, yk(k), CZ + r * Math.cos(ph) * RZ]);
+      // Sections by angle (same on every tier): mostly cardinal, gold every third, a white student block.
+      const sec = Math.floor((ph - GAP) / (2 * Math.PI - 2 * GAP) * 21);
+      seats.push([r * Math.sin(ph) * RX, yk(k), CZ + r * Math.cos(ph) * RZ, sec === 10 ? 'w' : sec % 3 === 1 ? 'g' : 'r']);
     }
   }
-  for (let k = 0; k < 8; k++) for (let x = -35; x <= 35; x += 1.15) if (rnd() > .15) seats.push([x, 1.0 + k * 0.8, 117 + k * 2.0]);
+  for (let k = 0; k < 8; k++) for (let x = -35; x <= 35; x += 1.15) if (rnd() > .15) seats.push([x, 1.0 + k * 0.8, 117 + k * 2.0, Math.abs(x) < 9 || k === 7 ? 'g' : 'r']); // end zone: gold center block and top row
   // Every fan gets an excitement threshold: small throws stand up a few, a touchdown stands up everyone.
   const byVar = Array.from({ length: 8 }, () => []);
   const d = new T.Object3D();
-  seats.forEach(([x, y, z]) => {
+  // Atlas fans by shirt: gold 1 and 5, white 3, cardinal the rest. A few fans in every section wear something else.
+  const POOL = { g: [1, 5], w: [3], r: [0, 2, 4, 6, 7] };
+  seats.forEach(([x, y, z, kd]) => {
     d.position.set(x + (rnd() - .5) * .2, y + S / 2 - .08, z);
     d.lookAt(x * .2, y + S / 2, Math.min(Math.max(z, 8), 92) + (z > 112 ? -60 : 0));
     d.updateMatrix();
-    byVar[(rnd() * 8) | 0].push({ m: d.matrix.clone(), e: rnd() });
+    const pool = rnd() < .1 ? [0, 1, 2, 3, 4, 5, 6, 7] : POOL[kd || 'r'];
+    byVar[pool[(rnd() * pool.length) | 0]].push({ m: d.matrix.clone(), e: rnd() });
   });
   const geo = new T.PlaneGeometry(S, S);
   byVar.forEach((list, v) => {
