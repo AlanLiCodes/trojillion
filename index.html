@@ -32,6 +32,10 @@ a{color:inherit}
 .logo{font-family:"Alfa Slab One",serif;font-size:24px;color:var(--gold);text-shadow:0 2px 0 var(--deep)}
 .scorebug{background:var(--deep);border:2px solid var(--gold);border-radius:8px;padding:3px 12px;font-weight:800;font-size:14px;white-space:nowrap}
 .top nav{margin-inline-start:auto;display:flex;gap:8px}
+.career{background:rgba(0,0,0,.5);border:2px solid var(--gold);border-radius:10px;padding:3px 12px;line-height:1.1;text-align:center;white-space:nowrap}
+.career small{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.career b{font-family:"Alfa Slab One",serif;font-size:17px;color:var(--gold);font-weight:400}
+.career span{font-size:11px;color:var(--mute);font-weight:700;margin-inline-start:4px}
 .pill{display:grid;place-items:center;min-width:44px;height:44px;padding:0 14px;border-radius:22px;background:rgba(0,0,0,.45);border:2px solid var(--line);color:#fff;text-decoration:none;font-weight:800}
 .pill:hover{border-color:var(--gold)}
 
@@ -110,8 +114,19 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
 .unlock{margin:8px auto 12px;padding:10px 14px;border-radius:12px;background:rgba(255,204,0,.14);border:1.5px solid var(--gold);display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
 .unlock svg{width:60px;height:38px}
 .nameform{display:flex;gap:8px;margin:0 0 12px}.nameform input{min-height:44px}.nameform .btn{min-height:44px}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.calnav b{font-size:18px}.calnav .pill{cursor:pointer;font-size:20px}.calnav .pill:disabled{opacity:.3;cursor:default}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calgrid .dow{font-size:12px;font-weight:800;color:var(--mute);text-align:center;padding-bottom:2px}
+.cd{aspect-ratio:1;border-radius:10px;border:1.5px solid var(--line);background:rgba(255,255,255,.05);color:#fff;display:grid;place-items:center;align-content:center;gap:1px;font:800 15px Inter,sans-serif;cursor:pointer;padding:0}
+.cd small{font-size:10px;font-weight:700;color:var(--mute)}
+.cd.done{background:rgba(255,204,0,.16);border-color:rgba(255,204,0,.6)}.cd.done small{color:var(--gold)}
+.cd.part small{color:#ffb3b3}
+.cd.today{border-color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.cd.on{background:var(--gold);color:#2a0a0a}.cd.on small{color:#2a0a0a}
+.cd:disabled{opacity:.25;cursor:default}.cd.blank{visibility:hidden}
+.cd:hover:not(:disabled){border-color:var(--gold)}
 .lb li.gap{background:none;border:0;padding:0;display:block;text-align:center;color:var(--mute)}
-@media(max-width:480px){form{flex-direction:column}.big{font-size:42px}.logo{font-size:20px}.top .scorebug{display:none}}
+@media(max-width:480px){form{flex-direction:column}.big{font-size:42px}.logo{font-size:20px}.top .scorebug{display:none}.career b{font-size:14px}.career span{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -125,7 +140,8 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
 <header class="top">
   <div class="logo">Trojillion</div>
   <div class="scorebug" id="bug">0 yards</div>
-  <nav><button class="pill" id="sound" type="button" aria-pressed="true">Sound on</button><a class="pill" href="#skins" id="streakpill" aria-label="Streak and football skins">🔥 0</a><a class="pill" href="#leaders" aria-label="Leaderboard">Leaders</a><a class="pill" href="#board" aria-label="Today's board">Board</a><a class="pill" href="#how" aria-label="How to play">?</a></nav>
+  <div class="career" id="career" title="Every yard you have thrown, daily and bonus"><small>Total thrown</small><b id="careeryds">0</b><span id="careermi">yds</span></div>
+  <nav><button class="pill" id="sound" type="button" aria-pressed="true">Sound on</button><a class="pill" href="#skins" id="streakpill" aria-label="Streak and football skins">🔥 0</a><a class="pill" href="#cal" aria-label="Past games calendar">📅</a><a class="pill" href="#leaders" aria-label="Leaderboard">Leaders</a><a class="pill" href="#board" aria-label="Today's board">Board</a><a class="pill" href="#how" aria-label="How to play">?</a></nav>
 </header>
 
 <main class="dock" id="game"></main>
@@ -138,9 +154,16 @@ input[type=text]:focus{border-color:var(--gold);outline:none}
 
 <section class="sheet" id="skins"><div>
   <h2>Locker <a class="pill" href="#play">Close</a></h2>
-  <div class="streak"><div><b id="stcur">0</b>day streak</div><div><b id="stbest">0</b>best streak</div></div>
+  <div class="streak"><div><b id="stcur">0</b>day streak</div><div><b id="stbest">0</b>best streak</div><div><b id="stcareer">0</b>yards thrown</div></div>
   <div class="locker" id="locker"></div>
   <p class="note">Finish the daily game on back-to-back days to build a streak. Footballs you unlock stay yours even if the streak ends.</p>
+</div></section>
+
+<section class="sheet" id="cal"><div>
+  <h2>Past games <a class="pill" href="#play">Close</a></h2>
+  <div class="calnav"><button class="pill" id="calprev" type="button" aria-label="Previous month">‹</button><b id="calmonth"></b><button class="pill" id="calnext" type="button" aria-label="Next month">›</button></div>
+  <div class="calgrid" id="calgrid"></div>
+  <p class="note">Pick any day to play its 7 prompts. Past games are practice: they're scored against that day's answers but don't count toward streaks or the leaderboard.</p>
 </div></section>
 
 <section class="sheet" id="leaders"><div>
@@ -656,26 +679,37 @@ const suggest = (cat, raw) => {
 
 const pad = n => String(n).padStart(2, '0');
 const now = new Date();
-const DAY = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-const GAMENO = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(2026, 11, 21)) / 864e5) + 1;
-const rng = (() => { let h = 2166136261; for (const ch of DAY) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
-const TODAY = CATS.map(c => [rng(), c]).sort((a, b) => a[0] - b[0]).slice(0, 7).map(x => x[1]);
-const SECS = 25, KEY = 'deepball-usc-' + DAY;
+// Days: REAL is today's date; DAY is the game on screen (today, or a past day from the calendar).
+const ymdOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const REAL = ymdOf(now);
+const EPOCH = new Date(2026, 11, 1); // Game #1; the calendar goes back to here
+const dateOf = day => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d); };
+const gameNo = day => Math.round((dateOf(day) - EPOCH) / 864e5) + 1;
+const promptsFor = day => {
+  const rng = (() => { let h = 2166136261; for (const ch of day) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+  return CATS.map(c => [rng(), c]).sort((a, b) => a[0] - b[0]).slice(0, 7).map(x => x[1]);
+};
+const SECS = 25;
+let DAY, GAMENO, TODAY, KEY;
+const setDay = d => { DAY = d; GAMENO = gameNo(d); TODAY = promptsFor(d); KEY = 'deepball-usc-' + d; };
+setDay(REAL);
+const PAST = () => DAY !== REAL;
+const niceDay = day => dateOf(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 // ---- Streaks and football skins ----
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const YEST = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
-let ST = { last: '', n: 0, best: 0 };
+let ST = { last: '', n: 0, best: 0, yds: null, throws: 0 };
 try { ST = { ...ST, ...JSON.parse(localStorage.getItem('deepball-streak') || '{}') }; } catch (e) {}
 let SKIN = 'classic'; try { SKIN = localStorage.getItem('deepball-skin') || 'classic'; } catch (e) {}
-const curStreak = () => (ST.last === DAY || ST.last === YEST) ? ST.n : 0;
+const curStreak = () => (ST.last === REAL || ST.last === YEST) ? ST.n : 0;
 const unlocked = k => k.days <= ST.best;
 const saveST = () => { try { localStorage.setItem('deepball-streak', JSON.stringify(ST)); localStorage.setItem('deepball-skin', SKIN); } catch (e) {} if (db && uid) db.doc(`data/users/${uid}/streak`).set({ ...ST, skin: SKIN }).catch(() => {}); };
 // Count today once, when the daily game is finished. Returns skins that just unlocked.
 const bumpStreak = () => {
-  if (ST.last === DAY) return [];
+  if (PAST() || ST.last === REAL) return [];
   const before = ST.best;
-  ST.n = ST.last === YEST ? ST.n + 1 : 1; ST.last = DAY; ST.best = Math.max(ST.best, ST.n); saveST();
+  ST.n = ST.last === YEST ? ST.n + 1 : 1; ST.last = REAL; ST.best = Math.max(ST.best, ST.n); saveST();
   return SKINS.filter(k => k.days > before && k.days <= ST.best).map(k => k.id);
 };
 // Another device may be ahead: keep the later streak and the higher best.
@@ -683,6 +717,7 @@ const mergeST = o => {
   if (!o || !o.last) return;
   if (o.last > ST.last || (o.last === ST.last && o.n > ST.n)) { ST.last = o.last; ST.n = o.n; }
   ST.best = Math.max(ST.best, o.best || 0, ST.n);
+  ST.yds = Math.max(ST.yds || 0, o.yds || 0); ST.throws = Math.max(ST.throws || 0, o.throws || 0); paintCareer();
   if (o.skin && unlocked(skinById(o.skin))) SKIN = o.skin;
   try { localStorage.setItem('deepball-streak', JSON.stringify(ST)); localStorage.setItem('deepball-skin', SKIN); } catch (e) {}
 };
@@ -699,10 +734,18 @@ const wearSkin = () => {
   window.C3?.setSkin?.(SKIN);
   const e = document.querySelector('#ball ellipse'); if (e) e.setAttribute('fill', skinById(SKIN).base);
 };
+// Career distance: every yard thrown, daily and bonus.
+const paintCareer = () => {
+  const y = ST.yds || 0;
+  $('careeryds').textContent = y.toLocaleString(); $('stcareer').textContent = y.toLocaleString();
+  $('careermi').textContent = y >= 1760 ? `yds · ${(y / 1760).toFixed(1)} mi` : 'yds';
+  $('career').setAttribute('aria-label', `Total thrown: ${y.toLocaleString()} yards over ${ST.throws || 0} throws`);
+};
+const addCareer = y => { ST.yds = (ST.yds || 0) + y; ST.throws = (ST.throws || 0) + 1; saveST(); paintCareer(); };
 const renderLocker = () => {
   const c = curStreak();
   $('streakpill').textContent = '🔥 ' + c; $('streakpill').setAttribute('aria-label', `${c}-day streak, football skins`);
-  $('stcur').textContent = c; $('stbest').textContent = ST.best;
+  $('stcur').textContent = c; $('stbest').textContent = ST.best; $('stcareer').textContent = (ST.yds || 0).toLocaleString();
   $('locker').innerHTML = SKINS.map(k => {
     const open = unlocked(k), on = k.id === SKIN;
     return `<div class="sk ${on ? 'on' : ''} ${open ? '' : 'lock'}">${ballSVG(k)}<div class="nm">${k.name}</div>
@@ -732,7 +775,7 @@ const yardsFor = (cat, item) => {
 };
 
 const setBall = (y, thrown) => { if (window.C3) { thrown ? C3.throwTo(y) : C3.reset(); return; } if (thrown) setTimeout(() => Crowd.land(y, y >= 100, y <= 0), 900); $('ball').style.left = (7 + 86 * Math.min(y, 100) / 100) + '%'; };
-const bug = () => { $('bug').textContent = `${total()} yards · ${S.yds.filter(y => y >= 100).length} TD`; };
+const bug = () => { $('bug').textContent = `${PAST() ? niceDay(DAY) + ' · ' : ''}${total()} yards · ${S.yds.filter(y => y >= 100).length} TD`; };
 
 // Keep playing: unlimited bonus prompts after the daily 7. Not saved to the board and not added to the daily score.
 const inX = () => S.phase === 'done' && S.x && S.x.on;
@@ -771,10 +814,13 @@ const render = () => {
   bug();
   if (S.phase === 'intro') {
     setBall(0);
-    g.innerHTML = `<div class="meta"><span>Game #${GAMENO}</span><span>${DAY}</span></div>
+    g.innerHTML = `<div class="meta"><span>Game #${GAMENO}</span><span>${PAST() ? 'Archive · ' + niceDay(DAY) : DAY}</span></div>
       <div class="prompt">Name what nobody else will.</div>
-      <button class="btn gold" id="go" style="width:100%">Play</button>`;
+      ${PAST() ? `<div class="why" style="margin:-4px 0 12px">Practice game: scored against that day's answers. Doesn't count toward streaks or the leaderboard.</div>` : ''}
+      <button class="btn gold" id="go" style="width:100%">Play</button>
+      ${PAST() ? '<button class="btn ghost" data-today style="width:100%;margin-top:8px">Back to today</button>' : ''}`;
     $('go').onclick = () => { Crowd.init(); S.phase = 'play'; startClock(); persist(); render(); };
+    g.querySelectorAll('[data-today]').forEach(b => b.onclick = () => loadDay(REAL));
   } else if (P === 'play') {
     setBall(0);
     g.innerHTML = `<div class="meta"><span>${X ? 'Bonus ' + S.x.n : S.i + 1 + '/7'}</span>${X ? `<span>+${S.x.tot} bonus yds</span>` : dots}<span id="secs"></span></div>
@@ -821,20 +867,22 @@ const render = () => {
     g.innerHTML = `<div class="meta"><span>${S.i + 1}/7</span>${dots}<span></span></div>
       <div class="reveal"><div class="big">+${y}</div><div class="ans">${a ? esc(a) : 'No answer'}</div><div class="why">${why}</div><div class="quip" role="status">${remark(cat, a, y)}</div>
       <button class="btn gold" id="next">${S.i === 6 ? 'See final score' : 'Next prompt'}</button></div>`;
-    $('next').onclick = () => { Crowd.init(); S.i++; if (S.i >= 7) { S.phase = 'done'; S.newSkins = bumpStreak(); renderLocker(); } else { S.phase = 'play'; startClock(); } persist(); render(); };
+    $('next').onclick = () => { Crowd.init(); S.i++; if (S.i >= 7) { S.phase = 'done'; S.newSkins = PAST() ? [] : bumpStreak(); renderLocker(); } else { S.phase = 'play'; startClock(); } persist(); render(); };
     }
     $('next').focus({ preventScroll: true });
   } else {
     setBall(100);
     const tds = S.yds.filter(y => y >= 100).length;
-    g.innerHTML = `<div class="meta"><span>Game #${GAMENO} · final</span>${dots}<span></span></div>
-      <div class="reveal"><div class="big">${total()} yds</div><div class="why" style="margin-top:6px">${tds} TD · ${verdict()} · 🔥 ${curStreak()}-day streak</div>
+    g.innerHTML = `<div class="meta"><span>Game #${GAMENO} · ${PAST() ? 'archive' : 'final'}</span>${dots}<span>${PAST() ? niceDay(DAY) : ''}</span></div>
+      <div class="reveal"><div class="big">${total()} yds</div><div class="why" style="margin-top:6px">${tds} TD · ${verdict()}${PAST() ? ' · practice' : ` · 🔥 ${curStreak()}-day streak`}</div>
       ${(S.newSkins || []).filter(id => id !== 'classic').map(id => skinById(id)).map(k => `<div class="unlock">${ballSVG(k)}<div><b>New football unlocked: ${k.name}</b><br><span class="why" style="margin:0">${k.days}-day streak</span></div><button class="btn gold" data-wear="${k.id}" style="min-height:40px">${SKIN === k.id ? 'Equipped' : 'Equip'}</button></div>`).join('')}
       ${(() => { const nx = SKINS.find(k => k.days > ST.best); return nx && !(S.newSkins || []).length ? `<div class="why" style="margin:-4px 0 12px">Next football: ${nx.name} at a ${nx.days}-day streak</div>` : ''; })()}
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn gold" id="more">Keep playing</button><button class="btn ghost" id="copy">Copy result</button><a class="btn ghost" href="#board" style="display:inline-grid;place-items:center;text-decoration:none">Board</a></div>
+      ${PAST() ? '<button class="btn ghost" data-today style="margin-top:10px">Back to today</button>' : ''}
       ${S.x && S.x.n ? `<div class="why" style="margin-top:10px">Bonus: +${S.x.tot} yds over ${S.x.n} ${S.x.n === 1 ? 'throw' : 'throws'} (not counted in your daily score)</div>` : ''}
 </div>`;
     $('more').onclick = nextX;
+    g.querySelectorAll('[data-today]').forEach(b => b.onclick = () => loadDay(REAL));
     g.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { SKIN = b.dataset.wear; saveST(); wearSkin(); renderLocker(); render(); });
     $('copy').onclick = async () => {
       const grid = S.yds.map(y => y >= 100 ? '🏈' : y >= 70 ? '🟨' : y >= 35 ? '🟥' : '⬜').join('');
@@ -843,21 +891,57 @@ const render = () => {
   }
   renderBoard();
 };
+// ---- Calendar of past games ----
+let calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+const dayState = day => { try { const d = JSON.parse(localStorage.getItem('deepball-usc-' + day) || 'null'); if (!d || !d.yds || !d.yds.length) return null; return { done: d.phase === 'done', yds: d.yds.reduce((t, y) => t + y, 0), n: d.yds.length }; } catch (e) { return null; } };
+const renderCal = () => {
+  const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
+  $('calmonth').textContent = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  $('calprev').disabled = first <= EPOCH; $('calnext').disabled = y === now.getFullYear() && m === now.getMonth();
+  let h = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<div class="dow" aria-hidden="true">${d}</div>`).join('');
+  for (let i = 0; i < first.getDay(); i++) h += '<span class="cd blank"></span>';
+  for (let d = 1; d <= days; d++) {
+    const day = ymdOf(new Date(y, m, d)), dt = dateOf(day), ok = dt >= EPOCH && day <= REAL, st = ok && dayState(day);
+    const cls = ['cd', st ? (st.done ? 'done' : 'part') : '', day === REAL ? 'today' : '', day === DAY ? 'on' : ''].join(' ');
+    const sub = st ? (st.done ? `${st.yds}` : `${st.n}/7`) : day === REAL ? 'today' : ok ? `#${gameNo(day)}` : '';
+    const label = `${dt.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}: ${!ok ? 'not available' : st ? (st.done ? st.yds + ' yards, finished' : st.n + ' of 7 played') : 'not played'}`;
+    h += `<button type="button" class="${cls}" data-day="${day}" ${ok ? '' : 'disabled'} aria-label="${label}">${d}<small>${sub}</small></button>`;
+  }
+  $('calgrid').innerHTML = h;
+  $('calgrid').querySelectorAll('[data-day]').forEach(b => b.onclick = () => { loadDay(b.dataset.day); location.hash = '#play'; });
+};
+$('calprev').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCal(); };
+$('calnext').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCal(); };
+addEventListener('hashchange', () => { if (location.hash === '#cal') { calMonth = new Date(dateOf(DAY).getFullYear(), dateOf(DAY).getMonth(), 1); renderCal(); } });
+// Switch the game on screen to another day.
+const loadDay = day => {
+  clearInterval(timerH);
+  if (S && S.phase === 'play' && !inX()) persist(); // a half-finished prompt keeps its clock
+  setDay(day);
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  S = saved && saved.day === DAY ? saved : fresh();
+  if (S.phase === 'play' && S.end < Date.now()) S.end = Date.now() + SECS * 1000;
+  others = []; plays = [];
+  render(); renderLeaders(); fetchOthers();
+};
+
 const verdict = () => { const t = total(); return t >= 600 ? 'Heisman-level rarity' : t >= 450 ? 'All-American' : t >= 300 ? 'Starter' : t >= 150 ? 'Walk-on' : 'Redshirt year'; };
 
 const lockIn = (name, y) => {
   if (ph() !== 'play') return;
   clearInterval(timerH);
   if (inX()) {
+    if (name) addCareer(y);
     const x = S.x; x.ans = name; x.y = y; x.tot += y; x.best = Math.max(x.best, y); x.phase = 'reveal';
     persist(); render(); return;
   }
+  if (name) addCareer(y);
   S.ans[S.i] = name; S.yds[S.i] = y; S.phase = 'reveal'; persist(); render(); save(); renderLeaders();
 };
 
 let saving = Promise.resolve();
 const save = () => {
-  if (!db || !uid) return;
+  if (!db || !uid || PAST()) return; // past days are practice
   const data = { day: DAY, c: TODAY.map(c => c.id), a: TODAY.map((_, k) => S.ans[k] || ''), y: TODAY.map((_, k) => S.yds[k] || 0) };
   saving = saving.then(() => db.doc('plays/' + uid).set(data)).catch(() => {});
 };
@@ -882,7 +966,9 @@ const renderBoard = () => {
 const fetchOthers = async () => {
   if (!db) return;
   try {
-    const snap = await Promise.race([db.collection('plays').where('day', '==', DAY).get(), new Promise((_, r) => setTimeout(() => r('timeout'), 10000))]);
+    const forDay = DAY;
+    const snap = await Promise.race([db.collection('plays').where('day', '==', forDay).get(), new Promise((_, r) => setTimeout(() => r('timeout'), 10000))]);
+    if (forDay !== DAY) return; // switched days while loading
     plays = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     others = plays.filter(p => p.id !== uid);
     dbReady = true;
@@ -897,14 +983,14 @@ const renderLeaders = async () => {
   const L = $('lb'), seq = ++lbSeq; if (!L) return;
   const sum = a => (a || []).reduce((t, y) => t + (+y || 0), 0);
   const rows = others.filter(p => p.a && p.a.some(Boolean)).map(p => ({ id: p.id, yds: sum(p.y), n: p.a.filter(Boolean).length, td: (p.y || []).filter(y => y >= 100).length }));
-  if (S.yds.length) rows.push({ id: uid || 'me', me: true, yds: total(), n: S.yds.length, td: S.yds.filter(y => y >= 100).length });
+  if (S.yds.length && !PAST()) rows.push({ id: uid || 'me', me: true, yds: total(), n: S.yds.length, td: S.yds.filter(y => y >= 100).length });
   rows.sort((a, b) => b.yds - a.yds || b.n - a.n);
-  if (!rows.length) { L.innerHTML = ''; $('lblede').textContent = db ? 'No throws yet today. Be the first on the board.' : 'Play a game to get on the board.'; return; }
+  if (!rows.length) { L.innerHTML = ''; $('lblede').textContent = PAST() ? `Nobody played ${niceDay(DAY)} on the day.` : db ? 'No throws yet today. Be the first on the board.' : 'Play a game to get on the board.'; return; }
   let names = {};
   if (usr) { try { names = await usr.profiles(rows.filter(r => !r.me).map(r => r.id)) || {}; } catch (e) {} }
   if (seq !== lbSeq) return;
   const players = rows.length;
-  $('lblede').textContent = db ? `${players} ${players === 1 ? 'player' : 'players'} today` : 'Only your score is shown here. Others appear when the game is opened in Claude.';
+  $('lblede').textContent = PAST() ? `${players} ${players === 1 ? 'player' : 'players'} on ${niceDay(DAY)}` : db ? `${players} ${players === 1 ? 'player' : 'players'} today` : 'Only your score is shown here. Others appear when the game is opened in Claude.';
   const mine = rows.findIndex(r => r.me), TOP = 10;
   const li = (r, i) => `<li class="${r.me ? 'me' : ''}"><span class="rk">${i + 1}</span><div><div class="nm"></div><div class="sub">${r.n < 7 ? `${r.n}/7 thrown` : 'Final'}${r.td ? ` · ${r.td} TD` : ''}</div></div><span class="yd">${r.yds}</span></li>`;
   const shown = rows.slice(0, TOP).map((r, i) => [r, i]);
@@ -922,7 +1008,8 @@ const start = d => {
   try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   S = (d && d.day === DAY) ? d : (saved && saved.day === DAY) ? saved : fresh();
   window.claude?.hot?.snapshot?.(() => S);
-  wearSkin(); renderLocker();
+  if (ST.yds == null) { ST.yds = total() + (S.x?.tot || 0); ST.throws = S.yds.length + (S.x?.n || 0); saveST(); } // first visit since this was added: count today's throws
+  wearSkin(); renderLocker(); paintCareer();
   render();
   renderLeaders();
   const hosted = !window.claude?.use;
@@ -949,7 +1036,7 @@ function setupName() {
     const n = inp.value.trim().slice(0, 20);
     try { localStorage.setItem('trojillion-name', n); } catch (e) {}
     const b = f.querySelector('button'); b.textContent = 'Saved';
-    try { if (window.supaRename && S.ans.length) await window.supaRename(n, DAY); } catch (e) {}
+    try { if (window.supaRename && S.ans.length) await window.supaRename(n, REAL); } catch (e) {}
     await fetchOthers(); setTimeout(() => { b.textContent = 'Save'; }, 1500);
   };
 }
