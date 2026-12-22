@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0f24">
 <title>Trojillion</title>
+<meta name="description" content="A daily USC trivia game in a packed 3D Coliseum. Seven prompts, 25 seconds each: the rarer your answer, the farther you throw. Unofficial fan game.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23990000'/%3E%3Cellipse cx='32' cy='32' rx='24' ry='14' transform='rotate(-35 32 32)' fill='%23ffcc00'/%3E%3Cpath d='M24 40l16-16M26 31l7 7M30 27l7 7M34 23l7 7' stroke='%23990000' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Trojillion">
+<meta property="og:title" content="Trojillion: name what nobody else will">
+<meta property="og:description" content="A daily USC trivia game in a packed 3D Coliseum. Seven prompts, 25 seconds each: the rarer your answer, the farther you throw. Unofficial fan game.">
+<meta property="og:url" content="https://alanlicodes.github.io/trojillion/">
+<meta property="og:image" content="https://alanlicodes.github.io/trojillion/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Trojillion: a football in a gold glove, facing a packed stadium at night">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Trojillion: name what nobody else will">
+<meta name="twitter:description" content="A daily USC trivia game in a packed 3D Coliseum. Seven prompts, 25 seconds each: the rarer your answer, the farther you throw. Unofficial fan game.">
+<meta name="twitter:image" content="https://alanlicodes.github.io/trojillion/og.jpg">
 <meta name="claude:search" content="A daily USC trivia game: seven Trojan-themed prompts, 25 seconds each, and rarer answers score more yards based on what everyone else answered that day. Name a Big Ten school, a campus landmark or a Heisman winner nobody else thought of. Cardinal and gold football-field look, like a daily word or rarity guessing game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
@@ -327,6 +342,12 @@ html.day .sheet h2{color:var(--ink);border-left-color:var(--card)}
 .pl .ico,.stand .ico,.req .ico{vertical-align:-.2em}
 .stand .rk .ico{color:var(--gold)}
 html.calm *{transition:none!important;animation:none!important}
+.priv h3{font:800 18px/1.1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin:18px 0 6px}
+.priv h3:first-child{margin-top:4px}
+.priv p,.priv li{font-size:16px;line-height:1.5;color:var(--mute);margin:0}
+.priv ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.priv code{display:inline-block;margin-top:6px;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);font:600 14px/1.3 ui-monospace,Consolas,monospace;word-break:break-all;user-select:all}
+html.day .priv code{background:rgba(120,40,20,.06)}
 input[type=text].bad{border-color:#ff6b6b!important;animation:nshake .35s}
 input[type=text].bad::placeholder{color:#ff8a80}
 @keyframes nshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -371,6 +392,26 @@ html.calm .sheet.closing,html.calm .sheet.closing>div{animation:fadeout .12s eas
 </style>
 </head>
 <body>
+<script>/* Error log: page crashes are sent to the database (what broke, where, browser type; never names or answers).
+   At most 5 different errors per visit. Errors from browser extensions and other sites are ignored. */
+window.TLOG = (() => {
+  const BUILD = '2026-12-22', q = [], seen = new Set(); let sent = 0;
+  const flush = () => { if (!window.supaLog) return; while (q.length) window.supaLog(q.shift()).catch(() => {}); };
+  const push = (msg, where, stack) => {
+    msg = String(msg || '').slice(0, 300);
+    if (!msg || /^Script error\.?$/i.test(msg) || sent >= 5) return;
+    const k = msg + '|' + where; if (seen.has(k)) return; seen.add(k); sent++;
+    q.push({ msg, at: String(where || '').slice(0, 200), stack: String(stack || '').slice(0, 1500), page: (location.hash || '#play').slice(0, 40), ua: navigator.userAgent.slice(0, 200), build: BUILD });
+    flush();
+  };
+  addEventListener('error', e => {
+    if (!e.message) return; // resource errors are reported where they happen
+    if (e.filename && !e.filename.startsWith(location.origin)) return;
+    push(e.message, (e.filename || '').replace(location.origin, '') + ':' + e.lineno + ':' + e.colno, e.error && e.error.stack);
+  });
+  addEventListener('unhandledrejection', e => { const r = e.reason; push(r && r.message || r, 'promise', r && r.stack); });
+  return { push, flush };
+})();</script>
 <div id="loader" role="status" aria-live="polite"><div class="ld"><div class="ldlogo">Trojillion</div><div class="ldbar"><i id="ldfill"></i></div><div class="ldtxt" id="ldtxt">Filling the Coliseum</div></div></div>
 <script>/* Loading screen: tracks the stadium, crowd and sky downloads; gives up after 15 s so the game is never stuck. */
 window.LD = (() => {
@@ -406,7 +447,7 @@ window.ICO.P = {"live": "<circle cx=\"12\" cy=\"12\" r=\"2.4\" fill=\"currentCol
     <span class="sb-clock" id="sbclk"><small id="sbq">1 of 7</small><b id="sbclock">:00</b></span>
   </div>
   <div class="career" id="career" title="Every yard you have thrown, daily and bonus"><small>Total thrown</small><b id="careeryds">0</b><span id="careermi">yds</span></div>
-  <nav><a class="pill" href="#live" id="livepill" aria-label="Live multiplayer rooms"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5.1 5.1a9.8 9.8 0 0 0 0 13.8M18.9 5.1a9.8 9.8 0 0 1 0 13.8"/></svg><span class="wide">Live</span></a><a class="pill" href="#skins" id="streakpill" aria-label="Streak and football skins"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.9 3.4 5 5.6 5 10.2a5 5 0 0 1-10 0c0-2.3 1-3.9 2.4-5.1.2 1.9 1 2.9 2.2 3.3-.7-2.6-.4-5.6.4-8.4z"/></svg><span id="streakn">0</span></a><a class="pill" href="#leaders" aria-label="Leaderboard"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.2A3.8 3.8 0 0 0 8 11M16 6h3.5v1.2A3.8 3.8 0 0 1 16 11M12 13v3.5M8.5 20.5h7M9.8 16.5h4.4v4H9.8z"/></svg><span class="wide">Leaders</span></a><a class="pill" href="#board" aria-label="Today's board"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 9.5h7M8.5 13h7M8.5 16.5h4.5"/></svg><span class="wide">Board</span></a><span class="menuwrap"><button type="button" class="pill" id="menubtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu" aria-label="More"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="menu" id="menu" hidden><a href="#cal"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Past games</a><a href="#how"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".9" fill="currentColor" stroke="none"/></svg>How to play</a><a href="#settings"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</a><a href="#suggest"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Suggest an idea</a></span></span></nav>
+  <nav><a class="pill" href="#live" id="livepill" aria-label="Live multiplayer rooms"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5.1 5.1a9.8 9.8 0 0 0 0 13.8M18.9 5.1a9.8 9.8 0 0 1 0 13.8"/></svg><span class="wide">Live</span></a><a class="pill" href="#skins" id="streakpill" aria-label="Streak and football skins"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.9 3.4 5 5.6 5 10.2a5 5 0 0 1-10 0c0-2.3 1-3.9 2.4-5.1.2 1.9 1 2.9 2.2 3.3-.7-2.6-.4-5.6.4-8.4z"/></svg><span id="streakn">0</span></a><a class="pill" href="#leaders" aria-label="Leaderboard"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.2A3.8 3.8 0 0 0 8 11M16 6h3.5v1.2A3.8 3.8 0 0 1 16 11M12 13v3.5M8.5 20.5h7M9.8 16.5h4.4v4H9.8z"/></svg><span class="wide">Leaders</span></a><a class="pill" href="#board" aria-label="Today's board"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 9.5h7M8.5 13h7M8.5 16.5h4.5"/></svg><span class="wide">Board</span></a><span class="menuwrap"><button type="button" class="pill" id="menubtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu" aria-label="More"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="menu" id="menu" hidden><a href="#cal"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Past games</a><a href="#how"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".9" fill="currentColor" stroke="none"/></svg>How to play</a><a href="#settings"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</a><a href="#suggest"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Suggest an idea</a><a href="#privacy"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Privacy</a></span></span></nav>
 </header>
 <script>{ // The More menu: opens under its button; closes on a pick, an outside click or Escape.
   const mb = document.getElementById('menubtn'), mn = document.getElementById('menu');
@@ -491,6 +532,34 @@ window.ICO.P = {"live": "<circle cx=\"12\" cy=\"12\" r=\"2.4\" fill=\"currentCol
     <p class="sugmsg" id="sugmsg" role="status" aria-live="polite"></p>
   </form>
   <p class="note">Sent with your leaderboard name if you've set one. Only the game's maker can read suggestions.</p>
+</div></section>
+<section class="sheet" id="privacy"><div>
+  <h2>Privacy <a class="pill" href="#play">Close</a></h2>
+  <p class="lede">Trojillion is a free, unofficial fan game. Here's everything it keeps, in plain words.</p>
+  <div class="priv">
+    <h3>On this device</h3>
+    <p>Your streak, past games, settings, the name you pick and any unsent suggestion. Clear it any time in Settings, under Clear data.</p>
+    <h3>On the game's server</h3>
+    <ul>
+      <li>A random anonymous player ID. No email, no password, no account.</li>
+      <li>Your answers and yards for each daily game, so everyone's rarity and the leaderboard work.</li>
+      <li>The name you pick, if any. It's shown publicly on the leaderboard.</li>
+      <li>Suggestions you send. Only the game's maker can read them.</li>
+      <li>Crash reports: what broke, on which screen, and your browser type. Never your name or answers.</li>
+    </ul>
+    <h3>Live rooms</h3>
+    <p>Your name, answers and football skin go to the other players in the room while it's open. Rooms aren't saved.</p>
+    <h3>Other services</h3>
+    <p>The page loads from GitHub Pages (hosting), Supabase (the server), Google Fonts (lettering) and cdnjs and jsDelivr (3D and database code). Like any website, they can see your IP address.</p>
+    <h3>What it doesn't do</h3>
+    <p>No ads, no tracking cookies, no selling or sharing data. Not meant for children under 13.</p>
+    <h3>Played inside Claude</h3>
+    <p>Scores are kept by Claude instead, and the leaderboard can show your Claude account name.</p>
+    <h3>Delete your data</h3>
+    <p>Send a suggestion (type: Other) saying "Delete my data" with this ID, and everything tied to it will be removed:</p>
+    <p><code class="myid">Shown once the game connects</code></p>
+  </div>
+  <p class="note">Last updated December 22, 2026. Not affiliated with the University of Southern California.</p>
 </div></section>
 
 <script>
@@ -653,6 +722,9 @@ window.supaBackend = async () => {
     })
   };
   const user = { id: async () => uid, profiles: async ids => Object.fromEntries(ids.map(i => [i, { name: names[i] || '' }])) };
+  window.trojUid = uid; document.querySelectorAll('.myid').forEach(el => { el.textContent = uid; });
+  window.supaLog = async r => { const { error } = await sb.from('errors').insert(r); if (error) throw error; };
+  window.TLOG && TLOG.flush();
   window.supaSuggest = async (kind, body) => { const { error } = await sb.from('suggestions').insert({ kind, body, name: myName() || null }); if (error) throw error; };
   window.supaRename = async (name, day) => { const { error } = await sb.from('plays').update({ name: name || null }).eq('uid', uid).eq('day', day); if (error) throw error; };
   return [db, user];
@@ -854,7 +926,7 @@ if (T.GLTFLoader) new T.GLTFLoader().load('stadium.glb', g => {
   ['SM_Field', 'SM_FieldLines', 'SM_FieldText'].forEach(n => { const o = g.scene.getObjectByName(n); if (o) o.visible = false; });
   scene.remove(proc); scene.add(g.scene);
   LD.set('glb', 1);
-}, x => LD.set('glb', x.total ? .95 * x.loaded / x.total : .3), () => LD.set('glb', 1));
+}, x => LD.set('glb', x.total ? .95 * x.loaded / x.total : .3), e => { LD.set('glb', 1); TLOG.push('stadium.glb failed to load', 'loader', e && e.message); });
 new T.TextureLoader().load('sky.jpg', tex => {
   const sky = new T.Mesh(new T.SphereGeometry(450, 48, 24), new T.MeshBasicMaterial({ map: tex, side: T.BackSide, fog: false, depthWrite: false }));
   sky.rotation.y = Math.PI / 2; sky.renderOrder = -1; scene.add(sky); scene.background = null;
@@ -1301,7 +1373,7 @@ const resize = () => { const w = field.clientWidth, h = field.clientHeight; rend
   armX = arm.position.x = Math.min(0.3, 0.9 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * 0.5); camera.setViewOffset(w, h, 0, Math.round(h * .18), w, h); camera.updateProjectionMatrix(); };
 const fieldRO = new ResizeObserver(resize); fieldRO.observe(field); resize();
 requestAnimationFrame(step);
-} catch (e) { window.C3 = null; document.getElementById('field').classList.remove('three'); window.LD && LD.done(); }
+} catch (e) { window.C3 = null; document.getElementById('field').classList.remove('three'); window.LD && LD.done(); window.TLOG && TLOG.push('3D stadium failed: ' + (e && e.message || e), '3d', e && e.stack); }
 }
 </script>
 <script>
