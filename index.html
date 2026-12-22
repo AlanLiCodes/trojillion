@@ -341,6 +341,26 @@ html.day .sheet h2{color:var(--ink);border-left-color:var(--card)}
 .seg button{display:inline-flex;align-items:center;gap:6px}
 .pl .ico,.stand .ico,.req .ico{vertical-align:-.2em}
 .stand .rk .ico{color:var(--gold)}
+
+/* UI pass: honest comment line, Tommy clear of the card, phone landing view, one-row phone bar, idle clock */
+.quip{background:none!important;box-shadow:none!important;color:#fff!important;padding:10px 0 0!important;margin:10px auto 12px!important;border-top:1px solid rgba(255,255,255,.18);border-radius:0!important;text-align:center!important;font:500 16px/1.4 Inter,sans-serif!important}
+.quip::before{display:none!important}
+.quip b{color:var(--gold)!important}
+html.day .quip{color:#fff!important}
+@media(max-width:1020px){.tommy{bottom:calc(var(--dockh,220px) + 48px)}}
+@media(max-width:600px){.tommy{width:76px}
+  .dock{transition:transform .5s var(--out)}
+  .dock.peek{transform:translate(-50%,calc(100% - 132px));cursor:pointer}
+  .dock.peek .quip,.dock.peek .split,.dock.peek>button,.dock.peek .row{opacity:0}
+  body.peeking .tommy{opacity:0;transition:opacity .2s}
+  .top{flex-wrap:nowrap;gap:8px}.top nav{width:auto!important;margin-inline-start:auto!important}
+  .top nav>.pill{display:none}.top nav .menuwrap .pill{display:inline-flex}
+  .sbug{width:auto!important;flex:1 1 auto;min-width:0;height:44px}.sb-brand{font-size:16px;padding:0 9px}.sb-seg,.sb-clock{min-width:0;padding:0 6px}
+}
+.menu .ponly{display:none}
+@media(max-width:600px){.menu .ponly{display:flex}.menu .ponly+.ponly~a:not(.ponly):first-of-type{border-top:1px solid var(--line)}}
+.menu .ponly .mcount{margin-left:auto;font:800 16px/1 var(--cond);color:#ff9d2e}
+.sb-clock.idle{background:linear-gradient(180deg,var(--bar2),var(--bar));color:#fff}.sb-clock.idle small{color:#b8b2cc}
 html.calm *{transition:none!important;animation:none!important}
 .priv h3{font:800 18px/1.1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin:18px 0 6px}
 .priv h3:first-child{margin-top:4px}
@@ -447,7 +467,7 @@ window.ICO.P = {"live": "<circle cx=\"12\" cy=\"12\" r=\"2.4\" fill=\"currentCol
     <span class="sb-clock" id="sbclk"><small id="sbq">1 of 7</small><b id="sbclock">:00</b></span>
   </div>
   <div class="career" id="career" title="Every yard you have thrown, daily and bonus"><small>Total thrown</small><b id="careeryds">0</b><span id="careermi">yds</span></div>
-  <nav><a class="pill" href="#live" id="livepill" aria-label="Live multiplayer rooms"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5.1 5.1a9.8 9.8 0 0 0 0 13.8M18.9 5.1a9.8 9.8 0 0 1 0 13.8"/></svg><span class="wide">Live</span></a><a class="pill" href="#skins" id="streakpill" aria-label="Streak and football skins"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.9 3.4 5 5.6 5 10.2a5 5 0 0 1-10 0c0-2.3 1-3.9 2.4-5.1.2 1.9 1 2.9 2.2 3.3-.7-2.6-.4-5.6.4-8.4z"/></svg><span id="streakn">0</span></a><a class="pill" href="#leaders" aria-label="Leaderboard"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.2A3.8 3.8 0 0 0 8 11M16 6h3.5v1.2A3.8 3.8 0 0 1 16 11M12 13v3.5M8.5 20.5h7M9.8 16.5h4.4v4H9.8z"/></svg><span class="wide">Leaders</span></a><a class="pill" href="#board" aria-label="Today's board"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 9.5h7M8.5 13h7M8.5 16.5h4.5"/></svg><span class="wide">Board</span></a><span class="menuwrap"><button type="button" class="pill" id="menubtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu" aria-label="More"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="menu" id="menu" hidden><a href="#cal"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Past games</a><a href="#how"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".9" fill="currentColor" stroke="none"/></svg>How to play</a><a href="#settings"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</a><a href="#suggest"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Suggest an idea</a><a href="#privacy"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Privacy</a></span></span></nav>
+  <nav><a class="pill" href="#live" id="livepill" aria-label="Live multiplayer rooms"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5.1 5.1a9.8 9.8 0 0 0 0 13.8M18.9 5.1a9.8 9.8 0 0 1 0 13.8"/></svg><span class="wide">Live</span></a><a class="pill" href="#skins" id="streakpill" aria-label="Streak and football skins"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.9 3.4 5 5.6 5 10.2a5 5 0 0 1-10 0c0-2.3 1-3.9 2.4-5.1.2 1.9 1 2.9 2.2 3.3-.7-2.6-.4-5.6.4-8.4z"/></svg><span id="streakn">0</span></a><a class="pill" href="#leaders" aria-label="Leaderboard"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.2A3.8 3.8 0 0 0 8 11M16 6h3.5v1.2A3.8 3.8 0 0 1 16 11M12 13v3.5M8.5 20.5h7M9.8 16.5h4.4v4H9.8z"/></svg><span class="wide">Leaders</span></a><a class="pill" href="#board" aria-label="Today's board"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 9.5h7M8.5 13h7M8.5 16.5h4.5"/></svg><span class="wide">Board</span></a><span class="menuwrap"><button type="button" class="pill" id="menubtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu" aria-label="More"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="menu" id="menu" hidden><a class="ponly" href="#live"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5.1 5.1a9.8 9.8 0 0 0 0 13.8M18.9 5.1a9.8 9.8 0 0 1 0 13.8"/></svg>Live rooms</a><a class="ponly" href="#skins"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.9 3.4 5 5.6 5 10.2a5 5 0 0 1-10 0c0-2.3 1-3.9 2.4-5.1.2 1.9 1 2.9 2.2 3.3-.7-2.6-.4-5.6.4-8.4z"/></svg>Locker<span class="mcount" id="streakm">0</span></a><a class="ponly" href="#leaders"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.2A3.8 3.8 0 0 0 8 11M16 6h3.5v1.2A3.8 3.8 0 0 1 16 11M12 13v3.5M8.5 20.5h7M9.8 16.5h4.4v4H9.8z"/></svg>Leaderboard</a><a class="ponly" href="#board"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 9.5h7M8.5 13h7M8.5 16.5h4.5"/></svg>Today's board</a><a href="#cal"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Past games</a><a href="#how"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".9" fill="currentColor" stroke="none"/></svg>How to play</a><a href="#settings"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</a><a href="#suggest"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Suggest an idea</a><a href="#privacy"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Privacy</a></span></span></nav>
 </header>
 <script>{ // The More menu: opens under its button; closes on a pick, an outside click or Escape.
   const mb = document.getElementById('menubtn'), mn = document.getElementById('menu');
@@ -2215,7 +2235,7 @@ const paintCareer = () => {
 const addCareer = y => { ST.yds = (ST.yds || 0) + y; ST.throws = (ST.throws || 0) + 1; saveST(); paintCareer(); };
 const renderLocker = () => {
   const c = curStreak();
-  $('streakn').textContent = c; $('streakpill').setAttribute('aria-label', `${c}-day streak, football skins`);
+  $('streakn').textContent = c; if ($('streakm')) $('streakm').textContent = c; $('streakpill').setAttribute('aria-label', `${c}-day streak, football skins`);
   $('stcur').textContent = c; $('stbest').textContent = ST.best; $('stcareer').textContent = (ST.yds || 0).toLocaleString();
   $('locker').innerHTML = SKINS.map(k => {
     const open = unlocked(k), on = k.id === SKIN;
@@ -2258,9 +2278,10 @@ const bug = () => {
   $('sbydl').textContent = X ? 'Bonus yds' : 'Yds';
   const yb = $('sbyds'); if (yb.textContent !== String(yds)) { yb.textContent = yds; const sg = yb.parentNode; sg.classList.remove('bump'); void sg.offsetWidth; sg.classList.add('bump'); }
   $('sbtd').textContent = td; $('sbtd').parentNode.style.display = X ? 'none' : '';
-  $('sbq').textContent = X ? 'Bonus ' + S.x.n : S.phase === 'done' ? 'Final' : `${Math.min(S.i + 1, 7)} of 7`;
+  $('sbq').textContent = X ? 'Bonus ' + S.x.n : S.phase === 'done' ? 'Final' : S.phase === 'intro' ? 'Clock' : `${Math.min(S.i + 1, 7)} of 7`;
+  $('sbclk').classList.toggle('idle', S.phase === 'intro' && !X);
   const ck = $('sbclock'), P = ph();
-  if (S.phase === 'intro') ck.textContent = ':' + SECS; else if (P === 'done' || (S.phase === 'done' && !X)) ck.textContent = 'FINAL';
+  if (S.phase === 'intro') ck.textContent = 'Ready'; else if (P === 'done' || (S.phase === 'done' && !X)) ck.textContent = 'FINAL';
   if (P !== 'play') $('sbclk').classList.remove('low');
   // Video boards: the left one mirrors the lower-third, the right one is the scoreboard.
   const bcat = X ? ALL.find(c => c.id === S.x.cat) : TODAY[Math.min(S.i, 6)], ba = X ? S.x.ans : S.ans[S.i], by = X ? S.x.y : S.yds[S.i];
@@ -2295,7 +2316,7 @@ const nextX = () => {
 // What the stadium said: the most common answers to this prompt today, yours in gold.
 const splitHTML = (cat, mine, quiet) => {
   const { m, n } = tally(cat.id);
-  if (!n) return quiet || !mine ? '' : `<div class="split"><p>You're the first Trojan to answer this today.</p></div>`;
+  if (!n) return quiet || !mine ? '' : `<div class="split"><p>First answer to this prompt today. Your pick shapes everyone's score.</p></div>`;
   const c = { ...m }; let N = n; if (mine) { c[mine] = (c[mine] || 0) + 1; N++; }
   const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 4);
   if (mine && !top.some(([x]) => x === mine)) top.push([mine, c[mine]]);
@@ -2309,6 +2330,13 @@ const remark = (cat, name, y) => {
   const { m, n } = tally(cat.id), pct = Math.max(1, Math.round(100 * ((m[name] || 0) + it.w) / (n + cat.W)));
   const N = `<b>${esc(name)}</b>`, h = [...name].reduce((t, c) => t + c.charCodeAt(0), 0) % 3;
   const pick = a => a[h % a.length];
+  if (n < 20) { // too few players yet for a real percentage
+    if (y >= 100) return pick([`Nobody else has said ${N} today. Touchdown, Trojans!`, `${N}? The defense never saw it coming. Six points.`, `Only you went with ${N} so far. That's a Heisman moment.`]);
+    if (pct <= 5) return pick([`${N} is a rare call. Hardly anyone thinks of it.`, `${N}! The scouts are taking notes.`, `Not many Trojans would think of ${N}. A true deep cut.`]);
+    if (pct <= 15) return pick([`${N} is off the beaten path. Nice read of the defense.`, `${N} should catch a few people off guard. Good field position.`, `Not the first answer most people give. ${N} is a smart call.`]);
+    if (pct <= 35) return pick([`${N} is a popular pick. A solid gain, but the safeties were close.`, `Plenty of Trojans think of ${N}. Respectable, not sneaky.`, `${N} is a common answer. Decent yardage.`]);
+    return pick([`${N} is one of the first answers most Trojans give. Straight into coverage.`, `Everyone thinks of ${N}. The whole defense was waiting there.`, `${N} is the obvious pick. The crowd saw that throw coming.`]);
+  }
   if (y >= 100) return pick([`Nobody else in the Coliseum said ${N}. Touchdown, Trojans!`, `${N}? The defense never saw it coming. Six points.`, `Only you went with ${N}. That's a Heisman moment.`]);
   if (pct <= 5) return pick([`Only about ${pct}% of players said ${N}. A true deep cut.`, `${N} is a rare call. About ${pct}% of the stadium thought of it.`, `Just ${pct}% picked ${N}. The scouts are taking notes.`]);
   if (pct <= 15) return pick([`About ${pct}% went with ${N}. Nice read of the defense.`, `${N} caught a few people off guard. Around ${pct}% said it.`, `${pct}% of players had ${N}. Good field position.`]);
@@ -2316,8 +2344,19 @@ const remark = (cat, name, y) => {
   return pick([`${pct}% of the stadium said ${N} too. Everyone saw that throw coming.`, `${N}? So did about ${pct}% of everyone. Straight into coverage.`, `About ${pct}% picked ${N}. The whole defense was waiting there.`]);
 };
 let timerH = null;
+// Phones: hold the result card low during the throw so the landing is visible, then raise it. Tap to raise early.
+let peekH = null;
+const peekDock = y => {
+  const d = $('game'); clearTimeout(peekH);
+  if (!matchMedia('(max-width:600px)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('calm')) return;
+  const dist = y <= 0 ? 6 : y >= 100 ? 105 : Math.max(3, y), ms = 420 + 900 + dist * 22 + 500;
+  const up = () => { clearTimeout(peekH); d.classList.remove('peek'); document.body.classList.remove('peeking'); d.removeEventListener('click', up); };
+  d.classList.add('peek'); document.body.classList.add('peeking'); d.addEventListener('click', up);
+  peekH = setTimeout(up, Math.min(ms, 4200));
+};
 const startClock = () => { S.end = Date.now() + SECS * 1000; };
 const render = () => {
+  if (S.phase !== 'reveal' && !(S.x && S.x.phase === 'reveal')) { clearTimeout(peekH); $('game')?.classList.remove('peek'); document.body.classList.remove('peeking'); }
   clearInterval(timerH);
   const g = $('game'), X = inX(), cat = X ? ALL.find(c => c.id === S.x.cat) : TODAY[S.i], P = ph();
   // A broadcast wipe whenever the lower-third changes to a new moment (not on plain re-renders).
@@ -2375,7 +2414,8 @@ const render = () => {
   } else if (P === 'reveal') {
     const a = X ? S.x.ans : S.ans[S.i], y = X ? S.x.y : S.yds[S.i];
     setTimeout(() => setBall(y, true), 50);
-    const why = !a ? 'Time ran out' : y >= 100 ? 'Nobody else said it' : y >= 70 ? 'Deep cut' : y >= 35 ? 'Solid gain' : 'Lots of people said that';
+    peekDock(y);
+    const why = !a ? 'Time ran out' : y >= 100 ? 'Nobody else said it' : y >= 70 ? 'Deep cut' : y >= 35 ? 'Solid gain' : 'A popular pick';
     if (X) {
       g.innerHTML = `<div class="meta"><span>Bonus ${S.x.n}</span><span>+${S.x.tot} bonus yds</span><span></span></div>
         <div class="reveal"><div class="big">+${y}</div><div class="ans">${a ? esc(a) : 'No answer'}</div><div class="why">${why}</div><div class="quip" role="status">${remark(cat, a, y)}</div>${splitHTML(cat, a, true)}
