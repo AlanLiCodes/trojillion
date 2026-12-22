@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0f24">
 <title>Trojillion</title>
 <meta name="claude:search" content="A daily USC trivia game: seven Trojan-themed prompts, 25 seconds each, and rarer answers score more yards based on what everyone else answered that day. Name a Big Ten school, a campus landmark or a Heisman winner nobody else thought of. Cardinal and gold football-field look, like a daily word or rarity guessing game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -211,6 +212,28 @@ html.notommy .tommy{display:none}
 .stand li:first-child{border-color:var(--gold);background:rgba(255,204,0,.14)}
 .stand .rk{font-family:"Alfa Slab One",serif;color:var(--gold);text-align:center}
 .stand .y{color:var(--mute);font-weight:700;font-size:14px}
+/* Day theme: cream panels with dark ink. Night (the default look) keeps the dark panels. */
+html.day{color-scheme:light;--panel:rgba(255,250,240,.92);--solid:#fffaf0;--ink:#2a0a0a;--mute:#6b4a3a;--line:rgba(80,20,10,.2)}
+html.day .pill{background:rgba(255,250,240,.88);color:#2a0a0a;border-color:rgba(80,20,10,.25)}
+html.day .pill:hover{border-color:var(--card)}
+html.day .prompt,html.day .sheet h2,html.day .big,html.day .code,html.day .lb .yd,html.day .row .y,html.day .streak b,html.day .steps b,html.day .stand .rk,html.day .livelog b{color:var(--card)}
+html.day input[type=text]{background:#fff;color:#2a0a0a;border-color:rgba(80,20,10,.25)}
+html.day input[type=text]:focus{border-color:var(--card)}
+html.day .btn.ghost,html.day .chip,html.day .cd,html.day .seg button{color:#2a0a0a}
+html.day .chip{background:rgba(255,204,0,.25);border-color:#c79a00}
+html.day .seg button[aria-pressed=true]{background:var(--card);color:#fff}
+html.day .row,html.day .lb li,html.day .sk,html.day .cd,html.day .room,html.day .pl,html.day .stand li,html.day .used span{background:rgba(120,40,20,.06)}
+html.day .lb li.me,html.day .sk.on,html.day .pl.turn,html.day .stand li:first-child,html.day .cd.done{background:rgba(255,204,0,.28)}
+html.day .cd.on{background:var(--card);color:#fff}html.day .cd.on small{color:#fff}
+html.day .cd.done small{color:#8a5a00}
+html.day .msg,html.day .btn.danger{color:#b00020}html.day .btn.danger{border-color:#d33}
+html.day .lb li:nth-child(2) .rk{color:#8a8a8a}
+html.day .scorebug{color:#fff}html.day .career small,html.day .career span{color:#f0d9c8}
+html.day .tog{background:rgba(80,20,10,.2)}html.day .tog:checked{background:var(--card)}html.day .tog:checked::after{background:#fff}
+html.day .sheet{background:rgba(40,20,10,.35)}
+html.day .dock{box-shadow:0 18px 50px rgba(40,10,0,.3)}
+html.day .timer i{background:var(--card)}html.day .timer i.low{background:#ff4d4d}
+html.day .pb.me .t i{background:#e0a800}
 html.calm *{transition:none!important;animation:none!important}
 html.calm .sheet:target,html.calm .sheet:target>div,html.calm #game .big{animation:fadein .2s ease-out both!important}
 html.calm .sheet.closing,html.calm .sheet.closing>div{animation:fadeout .12s ease-in both!important}
@@ -248,6 +271,7 @@ html.calm .sheet.closing,html.calm .sheet.closing>div{animation:fadeout .12s eas
     <label class="opt"><span><b>Sound</b><small>Crowd noise and the stadium horn</small></span><input type="checkbox" class="tog" id="setsound"></label>
     <label class="opt"><span><b>Crowd volume</b><small id="volval">100%</small></span><input type="range" id="setvol" min="0" max="100" step="5" aria-label="Crowd volume"></label>
     <label class="opt"><span><b>Tommy</b><small>Your bronze sideline buddy</small></span><input type="checkbox" class="tog" id="settommy"></label>
+    <div class="opt"><span><b>Day or night</b><small>Light or dark look and stadium lighting. Auto follows the time of day.</small></span><div class="seg" role="group" aria-label="Day or night"><button type="button" data-time="auto">Auto</button><button type="button" data-time="day">☀ Day</button><button type="button" data-time="night">☾ Night</button></div></div>
     <div class="opt"><span><b>Motion</b><small>Reduce swaps slides, bounces and the ball flight for simple fades</small></span><div class="seg" role="group" aria-label="Motion"><button type="button" data-motion="auto">System</button><button type="button" data-motion="calm">Reduce</button></div></div>
     <div class="opt"><span><b>Graphics</b><small>Low is easier on older phones and batteries</small></span><div class="seg" role="group" aria-label="Graphics quality"><button type="button" data-gfx="high">High</button><button type="button" data-gfx="low">Low</button></div></div>
     <form class="opt" id="setnamef" autocomplete="off"><span><b>Name</b><small>Shown on the leaderboard and in live rooms</small></span><span style="display:flex;gap:8px;flex:none"><input type="text" id="setname" maxlength="20" placeholder="Your name" aria-label="Your name" style="min-height:44px;width:150px;flex:none"><button class="btn" type="submit" style="min-height:44px">Save</button></span></form>
@@ -512,9 +536,9 @@ let reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const cvs = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.anisotropy = 8; return t; };
 const scene = new T.Scene();
-scene.background = cvs(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#16224d'); gr.addColorStop(.45, '#5a3a78'); gr.addColorStop(.75, '#e2725b'); gr.addColorStop(1, '#ffc46b'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const dayBg = scene.background = cvs(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#16224d'); gr.addColorStop(.45, '#5a3a78'); gr.addColorStop(.75, '#e2725b'); gr.addColorStop(1, '#ffc46b'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
 scene.fog = new T.Fog(0xd8b08a, 170, 440);
-scene.add(new T.HemisphereLight(0xffe2b8, 0x3a2a1a, 0.95));
+const hemi = new T.HemisphereLight(0xffe2b8, 0x3a2a1a, 0.95); scene.add(hemi);
 const sun = new T.DirectionalLight(0xffd59a, 0.7); sun.position.set(-40, 60, 120); scene.add(sun);
 
 // Hand-coded stadium: shown at once, then swapped for the Blender-built one when stadium.glb arrives.
@@ -586,7 +610,31 @@ if (T.GLTFLoader) new T.GLTFLoader().load('stadium.glb', g => {
 new T.TextureLoader().load('sky.jpg', tex => {
   const sky = new T.Mesh(new T.SphereGeometry(450, 48, 24), new T.MeshBasicMaterial({ map: tex, side: T.BackSide, fog: false, depthWrite: false }));
   sky.rotation.y = Math.PI / 2; sky.renderOrder = -1; scene.add(sky); scene.background = null;
+  skyMesh = sky; dayTex = tex; applyTime();
 });
+// Night game: starry sky, cool moonlight plus white floodlights from the towers, dimmer crowd.
+const nightTex = cvs(1024, 512, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#03050f'); gr.addColorStop(.38, '#0a1230'); gr.addColorStop(.5, '#26285a'); gr.addColorStop(.56, '#0c1024'); gr.addColorStop(1, '#05060d');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  let sd = 5; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 700; i++) { const y = Math.pow(r(), 1.4) * h * .47; g.globalAlpha = .3 + .7 * r(); g.fillStyle = r() < .1 ? '#ffe9b0' : '#ffffff'; g.fillRect(r() * w, y, r() < .08 ? 2 : 1, r() < .08 ? 2 : 1); }
+  g.globalAlpha = 1;
+});
+const nightBg = nightTex;
+const glowTex = cvs(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,245,1)'); gr.addColorStop(.25, 'rgba(255,250,225,.55)'); gr.addColorStop(1, 'rgba(255,245,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const glows = new T.Group(); scene.add(glows);
+[-1, 1].forEach(sx => [30, 85].forEach(z => { const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending })); sp.position.set(sx * 63.2, 60, z); sp.scale.set(26, 26, 1); glows.add(sp); }));
+let skyMesh = null, dayTex = null, night = false;
+const applyTime = () => {
+  hemi.color.set(night ? 0x9db0ff : 0xffe2b8); hemi.groundColor.set(night ? 0x141a2a : 0x3a2a1a); hemi.intensity = night ? .42 : .95;
+  sun.color.set(night ? 0xf6f7ff : 0xffd59a); sun.intensity = night ? .72 : .7;
+  if (night) sun.position.set(20, 90, 40); else sun.position.set(-40, 60, 120);
+  scene.fog.color.set(night ? 0x0a0f24 : 0xd8b08a);
+  if (skyMesh) { skyMesh.material.map = night ? nightTex : dayTex; skyMesh.material.needsUpdate = true; } else scene.background = night ? nightBg : dayBg;
+  crowdG.children.forEach(m => m.material.color.set(night ? 0x9aa0bb : 0xffffff));
+  glows.visible = night;
+};
+applyTime();
 // Fans: one billboard per seat on the bowl's treads, same tier layout as the Blender bowl.
 new T.TextureLoader().load('crowd.png', atlas => {
   const N = 34, GAP = 0.55, RX = 36, RZ = 78, CZ = 50, S = 1.7, rk = k => 1 + 0.55 * k / N, yk = k => 2.4 + 0.52 * k;
@@ -625,7 +673,7 @@ new T.TextureLoader().load('crowd.png', atlas => {
     // Seated fans drawn from the calm end; standing fans split into two groups that bounce out of step.
     cheer.sets.push({ n: list.length, down: mk(0, desc), upA: mk(1, asc.filter((_, i) => i % 2 === 0)), upB: mk(1, asc.filter((_, i) => i % 2 === 1)) });
   });
-  setCrowd(0);
+  setCrowd(0); applyTime();
 });
 // level 0..1 -> share of the crowd on its feet (a few always are) and how hard they bounce.
 const setCrowd = L => {
@@ -705,6 +753,7 @@ window.C3 = {
   setSkin(id) { applySkin(skinById(id)); },
   setQuality(low) { if (low === lowGfx) return; lowGfx = low; renderer.setPixelRatio(ratio()); resize(); },
   setCalm(v) { reduce = v; },
+  setNight(v) { night = !!v; applyTime(); },
   reset() { fl = null; trail.visible = false; confetti.visible = false; hideMarks(); holdBall(); arm.visible = true; arm.rotation.set(0, 0, 0); arm.position.y = -0.42; camGoal.copy(camHome); lookGoal.set(0, 3, 45); callout.classList.remove('show'); if (reduce) { camera.position.copy(camHome); look.copy(lookGoal); } },
   throwTo(y) {
     this.reset();
@@ -1994,12 +2043,18 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
     window.C3?.setCalm?.(calm || sys.matches);
     root.classList.toggle('notommy', get('trojillion-tommy', '1') === '0');
     window.C3?.setQuality?.(get('trojillion-gfx', 'high') === 'low');
+    const t = get('trojillion-time', 'auto'), h = new Date().getHours();
+    const isNight = t === 'night' || (t === 'auto' && (h >= 18 || h < 6));
+    root.classList.toggle('day', !isNight); root.classList.toggle('night', isNight);
+    window.C3?.setNight?.(isNight);
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', isNight ? '#0a0f24' : '#d8b08a');
   };
   const paint = () => {
     $('setsound').checked = !Crowd.muted;
     $('setvol').value = Math.round(Crowd.volume * 100); $('volval').textContent = $('setvol').value + '%';
     $('settommy').checked = get('trojillion-tommy', '1') !== '0';
     document.querySelectorAll('[data-motion]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motion === get('trojillion-motion', 'auto'))));
+    document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.time === get('trojillion-time', 'auto'))));
     document.querySelectorAll('[data-gfx]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gfx === get('trojillion-gfx', 'high'))));
     if (document.activeElement !== $('setname')) $('setname').value = TJ.myName();
   };
@@ -2007,6 +2062,8 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
   $('setvol').oninput = e => { Crowd.init(); Crowd.setVolume(e.target.value / 100); $('volval').textContent = e.target.value + '%'; };
   $('settommy').onchange = e => { put('trojillion-tommy', e.target.checked ? '1' : '0'); apply(); };
   document.querySelectorAll('[data-motion]').forEach(b => b.onclick = () => { put('trojillion-motion', b.dataset.motion); apply(); paint(); });
+  document.querySelectorAll('[data-time]').forEach(b => b.onclick = () => { put('trojillion-time', b.dataset.time); apply(); paint(); });
+  setInterval(() => { if (get('trojillion-time', 'auto') === 'auto') apply(); }, 60000); // Auto flips at 6am and 6pm
   document.querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { put('trojillion-gfx', b.dataset.gfx); apply(); paint(); });
   $('setnamef').onsubmit = async e => {
     e.preventDefault(); const b = e.target.querySelector('button');
